@@ -1,388 +1,802 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>웹 테트리스 게임</title>
-    <style>
-        body {
-            background-color: #202020;
-            color: #fff;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI·디지털 활용 및 진로·창업 아이디어 스케치북</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+    }
 
-        h1 {
-            margin-bottom: 10px;
-            font-size: 28px;
-            letter-spacing: 2px;
-            text-shadow: 0 0 10px rgba(255,255,255,0.3);
-        }
+    /* 인쇄 및 PDF 저장 전용 스타일 (글자 잘림 원천 차단) */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body {
+        background-color: white !important;
+        color: #0f172a !important;
+        font-size: 10.5pt !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
 
-        #game-container {
-            display: flex;
-            background-color: #111;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
-            border: 2px solid #333;
-        }
+      /* 인쇄 시 input / textarea 대신 자동 줄바꿈 블록으로 변환 */
+      .print-rendered-box {
+        display: block !important;
+        width: 100% !important;
+        white-space: pre-wrap !important;
+        word-break: break-all !important;
+        overflow-wrap: break-word !important;
+        line-height: 1.55 !important;
+        padding: 6px 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        background-color: #ffffff !important;
+        min-height: 28px !important;
+      }
 
-        #tetris {
-            border: 2px solid #444;
-            background-color: #000;
-        }
+      .print-hidden-control {
+        display: none !important;
+      }
 
-        #sidebar {
-            margin-left: 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content:开;
-            width: 140px;
-        }
+      section {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        margin-bottom: 1.25rem !important;
+      }
 
-        .info-box {
-            background-color: #222;
-            border: 1px solid #444;
-            border-radius: 5px;
-            padding: 10px;
-            margin-bottom: 15px;
-            text-align: center;
-        }
+      table td, table th {
+        white-space: normal !important;
+        word-break: break-all !important;
+      }
+    }
 
-        .info-box h2 {
-            margin: 0 0 5px 0;
-            font-size: 14px;
-            color: #aaa;
-            text-transform: uppercase;
-        }
-
-        .info-box p {
-            margin: 0;
-            font-size: 20px;
-            font-weight: bold;
-            color: #00f0ff;
-        }
-
-        #next {
-            border: 1px solid #444;
-            background-color: #000;
-            display: block;
-            margin: 0 auto;
-        }
-
-        #instructions {
-            margin-top: 15px;
-            font-size: 12px;
-            color: #888;
-            line-height: 1.5;
-            text-align: center;
-        }
-    </style>
+    .print-rendered-box {
+      display: none;
+    }
+  </style>
 </head>
-<body>
+<body class="bg-emerald-50/70 text-slate-800 min-h-screen flex flex-col">
 
-    <h1>TETRIS</h1>
-    <div id="game-container">
-        <!-- 메인 게임판 -->
-        <canvas id="tetris" width="240" height="480"></canvas>
-        
-        <!-- 우측 정보창 -->
-        <div id="sidebar">
-            <div class="info-box">
-                <h2>SCORE</h2>
-                <p id="score">0</p>
-            </div>
-            <div class="info-box">
-                <h2>LEVEL</h2>
-                <p id="level">1</p>
-            </div>
-            <div class="info-box">
-                <h2>NEXT</h2>
-                <canvas id="next" width="96" height="96"></canvas>
-            </div>
-            <div id="instructions">
-                조작법:<br>
-                ← → : 이동<br>
-                ↑ : 회전<br>
-                ↓ : 소프트 드롭<br>
-                Space : 하드 드롭
-            </div>
+  <!-- Top Sticky Header -->
+  <header class="no-print sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-emerald-200/80 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-md">
+          <i class="ph ph-brain text-2xl"></i>
         </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight">AI & 디지털 기술 실생활 활용 해커톤</h1>
+          <p class="text-xs text-emerald-700 font-semibold">진로 연계 및 창업 아이템 발굴 팀별 아이디어 스케치북</p>
+        </div>
+      </div>
+      
+      <!-- Quick Actions -->
+      <div class="flex items-center flex-wrap gap-2">
+        <button type="button" onclick="loadStartupExample()" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-emerald-100/60 rounded-lg border border-emerald-300 transition-all flex items-center gap-1.5 shadow-sm">
+          <i class="ph ph-sparkle text-amber-500 text-sm"></i>
+          <span>창업 예시 불러오기</span>
+        </button>
+        <button type="button" onclick="clearAllForm()" class="px-3 py-1.5 text-xs font-medium text-rose-600 bg-white hover:bg-rose-50 rounded-lg border border-rose-200 transition-all flex items-center gap-1.5">
+          <i class="ph ph-arrow-counter-clockwise text-sm"></i>
+          <span>초기화</span>
+        </button>
+        <div class="h-5 w-[1px] bg-emerald-300 mx-1 hidden sm:block"></div>
+        <button type="button" onclick="prepareAndPrint()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
+          <i class="ph ph-printer text-base"></i>
+          <span>인쇄 / PDF 저장</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- 오리지널 테트리스 배경음악 (무한 반복 설정) -->
-    <audio id="bgm" loop>
-        <source src="https://ia800504.us.archive.org/33/items/TetrisThemeMusic/Tetris.mp3" type="audio/mpeg">
-    </audio>
+  <!-- Banner -->
+  <div class="no-print bg-emerald-100/80 border-b border-emerald-200 py-2.5 px-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between text-xs text-emerald-950">
+      <div class="flex items-center gap-2">
+        <i class="ph ph-rocket-launch font-bold text-emerald-700 text-base"></i>
+        <span><strong>팀 프로젝트 안내:</strong> 실생활의 실제 불편함(Pain Point)을 발견하고, AI 기술을 결합하여 해커톤 시제품(MVP) 및 지속가능한 창업 아이템으로 기획하는 스케치북입니다.</span>
+      </div>
+      <span class="text-emerald-700 font-medium hidden sm:inline-flex items-center gap-1">
+        <i class="ph ph-shield-check"></i> PDF 텍스트 잘림 방지 탑재
+      </span>
+    </div>
+  </div>
 
-    <script>
-        const canvas = document.getElementById('tetris');
-        const context = canvas.getContext('2d');
-        const nextCanvas = document.getElementById('next');
-        const nextContext = nextCanvas.getContext('2d');
-        const bgm = document.getElementById('bgm');
+  <!-- Main Worksheet -->
+  <main class="max-w-5xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex-grow">
+    <div id="printableDocument" class="bg-[#fafffa] rounded-2xl border border-emerald-200/90 shadow-lg p-6 sm:p-10 transition-all print-shadow-none">
 
-        // 블록 크기 배율 설정
-        context.scale(24, 24);
-        nextContext.scale(24, 24);
+      <!-- Header Title Section -->
+      <div class="border-b-2 border-emerald-800 pb-5 mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider">
+              AI Hackathon & Startup Ideation
+            </span>
+            <span class="px-2.5 py-0.5 rounded bg-teal-100 text-teal-800 text-xs font-bold">
+              팀 협동 과제
+            </span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            AI·디지털 기반 실생활 개선 및 창업 아이디어 스케치북
+          </h2>
+          <p class="text-xs sm:text-sm text-emerald-700 mt-1 font-medium">
+            실생활 불편 해소 → AI 기술 융합 해커톤 시제품(MVP) → 진로 연계 및 창업 사업화 발굴
+          </p>
+        </div>
+        <div class="text-right hidden sm:block">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-100/70 text-emerald-700 border border-emerald-200">
+            <i class="ph ph-lightbulb-filament text-3xl"></i>
+          </div>
+        </div>
+      </div>
 
-        // 게임판 크기 (10x20)
-        const arena = createMatrix(10, 20);
+      <!-- Main Form -->
+      <form id="startupForm" class="space-y-8" onsubmit="event.preventDefault();">
 
-        // 블록 모양 정의
-        const colors = [
-            null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'
-        ];
+        <!-- 0. Team & Career Orientation Table -->
+        <section class="bg-emerald-50/50 p-4 sm:p-5 rounded-xl border border-emerald-200/80">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-emerald-200">
+            <div class="flex items-center gap-2">
+              <i class="ph ph-users-three text-emerald-700 font-bold text-lg"></i>
+              <h3 class="font-bold text-sm text-emerald-950">팀 정보 및 진로·창업 탐색 개요</h3>
+            </div>
+            <span class="text-xs text-emerald-700">팀원 역할 및 관심 진로</span>
+          </div>
 
-        function createMatrix(w, h) {
-            const matrix = [];
-            while (h--) { matrix.push(new Array(w).fill(0)); }
-            return matrix;
-        }
+          <!-- Basic Team Meta -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs mb-4">
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">팀명 (Team Name) <span class="text-rose-500">*</span></label>
+              <input type="text" id="teamName" placeholder="예: 케어커넥트 (CareConnect)" class="w-full bg-white border border-slate-300 rounded-lg p-2 font-bold text-emerald-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">팀장 (성명 / 학번)</label>
+              <input type="text" id="teamLeader" placeholder="예: 김보건 (20241234)" class="w-full bg-white border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">팀원 명단 (역할 분담)</label>
+              <input type="text" id="teamMembers" placeholder="예: 이간호(기획), 박디지털(AI/기술), 최임상(검증)" class="w-full bg-white border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">연계 희망 진로 및 창업 분야</label>
+              <input type="text" id="careerField" placeholder="예: 디지털 헬스케어 창업, 의료 AI 기획자" class="w-full bg-white border border-slate-300 rounded-lg p-2 font-semibold text-teal-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+          </div>
 
-        function createPiece(type) {
-            if (type === 'T') {
-                return [[0, 0, 0], [1, 1, 1], [0, 1, 0]];
-            } else if (type === 'O') {
-                return [[2, 2], [2, 2]];
-            } else if (type === 'L') {
-                return [[0, 3, 0], [0, 3, 0], [0, 3, 3]];
-            } else if (type === 'J') {
-                return [[0, 4, 0], [0, 4, 0], [4, 4, 0]];
-            } else if (type === 'I') {
-                return [[0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0]];
-            } else if (type === 'S') {
-                return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
-            } else if (type === 'Z') {
-                return [[7, 7, 0], [0, 7, 7], [0, 0, 0]];
-            }
-        }
+          <!-- Category Selection -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-emerald-200 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-2">활용 주요 디지털 / AI 기술 영역 (중복 가능)</label>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="checkbox" name="techType" value="생성형 AI & LLM" checked class="rounded text-emerald-600">
+                  <span>생성형 AI & LLM</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="checkbox" name="techType" value="컴퓨터 비전·영상 인식" checked class="rounded text-emerald-600">
+                  <span>컴퓨터 비전(영상인식)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="checkbox" name="techType" value="스마트 센서·IoT 융합" class="rounded text-emerald-600">
+                  <span>스마트 센서 & IoT</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="checkbox" name="techType" value="음성 인식·TTS/STT" class="rounded text-emerald-600">
+                  <span>음성인식(STT/TTS)</span>
+                </label>
+              </div>
+            </div>
 
-        // 그리기 함수
-        function drawMatrix(matrix, offset, ctx) {
-            matrix.forEach((row, y) => {
-                row.forEach((value, x) => {
-                    if (value !== 0) {
-                        ctx.fillStyle = colors[value];
-                        ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
-                        // 블록 테두리선
-                        ctx.strokeStyle = '#111';
-                        ctx.lineWidth = 0.05;
-                        ctx.strokeRect(x + offset.x, y + offset.y, 1, 1);
-                    }
-                });
-            });
-        }
+            <div>
+              <label class="block font-semibold text-slate-700 mb-2">창업 목표 형태</label>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="radio" name="bizType" value="AI 융합 하드웨어/용품" checked class="text-emerald-600">
+                  <span>AI 융합 스마트용품/디바이스</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="radio" name="bizType" value="디지털 솔루션 & 앱 서비스" class="text-emerald-600">
+                  <span>모바일 앱/플랫폼 서비스</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 p-1.5 bg-white rounded border border-emerald-200 cursor-pointer">
+                  <input type="radio" name="bizType" value="B2B 공공/병원 연계 솔루션" class="text-emerald-600">
+                  <span>B2B 병원·기관 맞춤형</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
 
-        function draw() {
-            context.fillStyle = '#000';
-            context.fillRect(0, 0, canvas.width, canvas.height);
+        <!-- 1. Problem Definition (Pain Point Discovery) -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between border-b border-emerald-600 pb-2">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs">1</span>
+              실생활 문제점 및 불편함 발견 (Pain Point Discovery)
+            </h3>
+            <span class="text-xs text-emerald-700">일상·임상·돌봄 속 진짜 불편한 점</span>
+          </div>
 
-            drawMatrix(arena, {x: 0, y: 0}, context);
-            drawMatrix(player.matrix, player.pos, context);
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  우리가 발견한 일상 속 구체적인 불편한 상황 <span class="text-rose-500">*</span>
+                </label>
+                <textarea id="painSituation" rows="3" placeholder="가정, 학교, 병원 실습, 지역사회 돌봄 현장 등에서 '왜 아직도 이렇게 불편할까?'라고 느꼈던 생생한 실제 경험과 상황을 적어주세요." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  불편함을 겪는 핵심 타깃 사용자 (Target Persona)
+                </label>
+                <input type="text" id="targetUser" placeholder="예: 1인 가구 만성질환 독거노인 및 이를 원격 관리하는 보호자/방문간호사" class="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+            </div>
 
-            // 다음 블록 그리기
-            nextContext.fillStyle = '#000';
-            nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
-            // 중앙 정렬을 위한 오프셋 계산 (I와 O 블록 예외처리 포함)
-            const nMatrix = player.next;
-            const offsetX = (4 - nMatrix[0].length) / 2;
-            const offsetY = (4 - nMatrix.length) / 2;
-            drawMatrix(nMatrix, {x: offsetX, y: offsetY}, nextContext);
-        }
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  기존 해결 방식의 한계 (왜 지금까지 해결되지 않았는가?)
+                </label>
+                <textarea id="existingLimit" rows="3" placeholder="현재 시판 중인 일반 도구나 기존 방식(수기 기록, 단순 알람, 고가 장비 등)이 가진 비효율성과 한계점을 기술하세요." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-rose-600 mb-1">
+                  반드시 해결해야 할 핵심 문제 정의 (Core Problem Statement)
+                </label>
+                <input type="text" id="coreProblemStatement" placeholder="예: 복약 불일치 및 깜빡임을 사람의 지속적인 감시 없이도 저비용으로 감지하고 행동을 유도할 솔루션 부재" class="w-full border border-rose-300 rounded-lg p-2 text-xs bg-rose-50/30 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+              </div>
+            </div>
+          </div>
+        </section>
 
-        // 블록 합치기 및 충돌체크
-        function merge(arena, player) {
-            player.matrix.forEach((row, y) => {
-                row.forEach((value, x) => {
-                    if (value !== 0) {
-                        arena[y + player.pos.y][x + player.pos.x] = value;
-                    }
-                });
-            });
-        }
+        <!-- 2. AI & Digital Technology Solution -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between border-b border-emerald-600 pb-2">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs">2</span>
+              AI 및 디지털 기술 접목 솔루션 (Tech-Driven Solution)
+            </h3>
+            <span class="text-xs text-emerald-700">아이디어 용품 및 작동 원리</span>
+          </div>
 
-        function collide(arena, player) {
-            const [m, o] = [player.matrix, player.pos];
-            for (let y = 0; y < m.length; ++y) {
-                for (let x = 0; x < m[y].length; ++x) {
-                    if (m[y][x] !== 0 &&
-                       (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  아이디어 제품/용품 명칭 (Product Name) <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="productName" placeholder="예: 메디비전(MediVision) - AI 비전 기반 스마트 복약 인식 트레이 & 음성 코칭 키트" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  한 줄 가치 제안 (Slogan)
+                </label>
+                <input type="text" id="productSlogan" placeholder="예: '카메라에 약을 올리면 AI가 알아서 확인하고 챙겨주는 안심 복약 파트너'" class="w-full border border-slate-300 rounded-lg p-2 text-xs italic text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              </div>
+            </div>
 
-        // 줄 지우기
-        function arenaSweep() {
-            let rowCount = 1;
-            outer: for (let y = arena.length - 1; y > 0; --y) {
-                for (let x = 0; x < arena[y].length; ++x) {
-                    if (arena[y][x] === 0) {
-                        continue outer;
-                    }
-                }
-                const row = arena.splice(y, 1)[0].fill(0);
-                arena.unshift(row);
-                ++y;
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                솔루션 상세 설명 및 작동 메커니즘 (작동 흐름과 구조)
+              </label>
+              <textarea id="solutionDetail" rows="3" placeholder="사용자가 어떻게 사용하며, AI 기술(비전 인식, 생성형 AI 피드백, 센서 감지 등)이 불편함을 어떻게 직접적으로 해소하는지 설명하세요." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+            </div>
 
-                player.score += rowCount * 100;
-                rowCount *= 2;
-            }
-            updateScore();
-        }
+            <!-- Tech Matrix Table -->
+            <div class="overflow-x-auto border border-emerald-200 rounded-lg">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-emerald-100/70 text-emerald-950 font-semibold border-b border-emerald-200">
+                  <tr>
+                    <th class="p-2.5 w-1/4">구분</th>
+                    <th class="p-2.5 w-1/3">적용할 AI/디지털 기술</th>
+                    <th class="p-2.5">실생활 불편 개선 기능 및 효과</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-emerald-100 bg-white">
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-800 bg-emerald-50/40">입력 및 감지 (Input/Sensing)</td>
+                    <td class="p-2">
+                      <input type="text" id="techInput" placeholder="예: 저가형 웹캠/스마트폰 카메라 + YOLO 객체 인식 모델" class="w-full p-1.5 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-emerald-500">
+                    </td>
+                    <td class="p-2">
+                      <input type="text" id="techInputEffect" placeholder="예: 노인이 글씨를 읽지 않아도 약봉지 형태와 알약 개수를 자동 식별" class="w-full p-1.5 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-emerald-500">
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-800 bg-emerald-50/40">AI 판단 및 처리 (Intelligence)</td>
+                    <td class="p-2">
+                      <input type="text" id="techAI" placeholder="예: 경량화 LLM(Gemini API)을 활용한 복약 일정 및 상호작용 검증" class="w-full p-1.5 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-emerald-500">
+                    </td>
+                    <td class="p-2">
+                      <input type="text" id="techAIEffect" placeholder="예: 중복 복용 위험 감지 시 친근한 맞춤형 안내 문구 즉시 생성" class="w-full p-1.5 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-emerald-500">
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-800 bg-emerald-50/40">출력 및 인터랙션 (Output/Action)</td>
+                    <td class="p-2">
+                      <input type="text" id="techOutput" placeholder="예: 자연어 음성 안내(TTS) + 보호자 모바일 알림 봇" class="w-full p-1.5 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-emerald-500">
+                    </td>
+                    <td class="p-2">
+                      <input type="text" id="techOutputEffect" placeholder="예: 기계 조작이 서툰 어르신도 대화하듯 음성만으로 안심 복약 확인 완료" class="w-full p-1.5 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-emerald-500">
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 
-        // 플레이어 움직임 관리
-        const pieces = 'ILJOTSZ';
-        const player = {
-            pos: {x: 0, y: 0},
-            matrix: null,
-            next: null,
-            score: 0,
-            level: 1,
+        <!-- 3. AI Hackathon Prototype Sketch & Layout -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between border-b border-emerald-600 pb-2">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs">3</span>
+              AI 해커톤 프로토타입 시각화 스케치 (Prototype Sketch)
+            </h3>
+            <span class="text-xs text-emerald-700">시제품 외형도 / UI 배치 / 작동 플로우</span>
+          </div>
+
+          <div class="bg-emerald-50/50 p-4 sm:p-5 rounded-xl border border-emerald-200/80 space-y-4">
+            <!-- Canvas Board -->
+            <div class="flex flex-col items-center">
+              <div class="w-full flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <i class="ph ph-paint-brush text-emerald-700"></i>
+                  시제품 외형 및 시스템 구성도 스케치 (직접 그리기 또는 사진 첨부)
+                </span>
+                
+                <div class="no-print flex items-center gap-2 text-xs">
+                  <label class="cursor-pointer px-2.5 py-1 bg-white border border-emerald-300 rounded text-slate-700 hover:bg-emerald-50 flex items-center gap-1 shadow-sm">
+                    <i class="ph ph-upload-simple"></i>
+                    <span>스케치/목업 사진 업로드</span>
+                    <input type="file" id="imageUploader" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                  </label>
+                  <button type="button" onclick="clearCanvas()" class="px-2 py-1 bg-white border border-slate-300 rounded text-slate-600 hover:text-rose-600">
+                    지우기
+                  </button>
+                </div>
+              </div>
+
+              <!-- Interactive Canvas -->
+              <div class="relative w-full border-2 border-dashed border-emerald-300 rounded-xl bg-white overflow-hidden shadow-inner flex flex-col items-center justify-center">
+                <canvas id="sketchCanvas" class="w-full h-72 touch-none cursor-crosshair bg-white"></canvas>
+                
+                <!-- Floating Tools (No-print) -->
+                <div class="no-print absolute bottom-2 left-2 right-2 flex justify-between items-center bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="text-slate-500">펜 색상:</span>
+                    <input type="color" id="penColor" value="#059669" class="w-6 h-6 rounded cursor-pointer border-0">
+                    <span class="text-slate-500 ml-1">굵기:</span>
+                    <input type="range" id="penSize" min="1" max="10" value="3" class="w-20 accent-emerald-600">
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    마우스나 터치펜으로 제품 외형, 센서 배치, 모바일 화면을 자유롭게 스케치하세요
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Major Parts & Components -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">핵심 부품 A (하드웨어/외형)</label>
+                <input type="text" id="compA" placeholder="예: 식별용 광각 카메라 모듈 + LED 조명 가이드" class="w-full border border-slate-300 rounded p-1.5 bg-white">
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">핵심 부품 B (AI 연산/컨트롤러)</label>
+                <input type="text" id="compB" placeholder="예: 라즈베리파이/스마트폰 디바이스 + API 통신 모듈" class="w-full border border-slate-300 rounded p-1.5 bg-white">
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">핵심 부품 C (사용자 인터페이스)</label>
+                <input type="text" id="compC" placeholder="예: 대화형 스피커 + 대형 원터치 확인 버튼" class="w-full border border-slate-300 rounded p-1.5 bg-white">
+              </div>
+            </div>
+
+            <!-- Workflow Steps -->
+            <div class="pt-1">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">해커톤 프로토타입 구현 프로세스 (Workflow)</label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="p-2.5 bg-white rounded-lg border border-emerald-200">
+                  <span class="font-bold text-emerald-800 block mb-1">Phase 1. 데이터 수집 및 AI 모델링</span>
+                  <input type="text" id="flowStep1" placeholder="예: 알약 및 약포지 이미지 데이터셋 수집 및 객체인식 학습" class="w-full border border-slate-200 rounded p-1 focus:outline-none">
+                </div>
+                <div class="p-2.5 bg-white rounded-lg border border-emerald-200">
+                  <span class="font-bold text-emerald-800 block mb-1">Phase 2. MVP 하드웨어/앱 연동</span>
+                  <input type="text" id="flowStep2" placeholder="예: 카메라와 음성 스피커를 케이스에 장착하고 API 연동 테스트" class="w-full border border-slate-200 rounded p-1 focus:outline-none">
+                </div>
+                <div class="p-2.5 bg-white rounded-lg border border-emerald-200">
+                  <span class="font-bold text-emerald-800 block mb-1">Phase 3. 모의 사용자 실증 및 개선</span>
+                  <input type="text" id="flowStep3" placeholder="예: 실제 복약 시나리오 테스트를 통해 오인식률 개선 및 사용성 보완" class="w-full border border-slate-200 rounded p-1 focus:outline-none">
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 4. Startup Feasibility & Business Model -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between border-b border-emerald-600 pb-2">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs">4</span>
+              창업 아이템 발굴 및 사업화 가능성 탐색 (Startup Feasibility)
+            </h3>
+            <span class="text-xs text-emerald-700">비즈니스 모델(BM)과 시장 경쟁력</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/80">
+              <span class="font-bold text-slate-800 flex items-center gap-1.5 mb-1.5">
+                <i class="ph ph-target text-rose-500"></i>
+                목표 시장 및 지불 의향 고객
+              </span>
+              <textarea id="bmTarget" rows="3" placeholder="실제 이 제품을 구매하거나 구독할 고객은 누구인가? (예: 부모님 건강 걱정하는 4050 자녀, 지자체 통합돌봄 사업단, 요양원 등)" class="w-full border border-slate-300 rounded p-2 bg-white leading-relaxed"></textarea>
+            </div>
+
+            <div class="p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/80">
+              <span class="font-bold text-slate-800 flex items-center gap-1.5 mb-1.5">
+                <i class="ph ph-currency-krw text-emerald-700"></i>
+                수익 모델 (Business Model)
+              </span>
+              <textarea id="bmRevenue" rows="3" placeholder="어떻게 돈을 벌 것인가? (예: 스마트 디바이스 일시불 판매, 월 9,900원 AI 건강 모니터링 구독 서비스, 병원 시스템 연동 솔루션 B2B)" class="w-full border border-slate-300 rounded p-2 bg-white leading-relaxed"></textarea>
+            </div>
+
+            <div class="p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/80">
+              <span class="font-bold text-slate-800 flex items-center gap-1.5 mb-1.5">
+                <i class="ph ph-shield-star text-blue-600"></i>
+                차별화 경쟁력 및 진입 장벽
+              </span>
+              <textarea id="bmAdvantage" rows="3" placeholder="경쟁사 대비 강점은? (예: 고가 외산 대비 1/5 가격, 간호/보건 전공 지식 기반의 높은 임상 신뢰도, 고령자 맞춤 음성 UI)" class="w-full border border-slate-300 rounded p-2 bg-white leading-relaxed"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Team Next Steps & Self Checklist -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between border-b border-emerald-600 pb-2">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs">5</span>
+              팀 실행 계획 및 해커톤 자체 점검 (Team Action Plan)
+            </h3>
+            <span class="text-xs text-emerald-700">진로 연계 및 창업 도전 과제</span>
+          </div>
+
+          <div class="bg-emerald-50/50 p-4 rounded-xl border border-emerald-200/80 space-y-3 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">해커톤 MVP 구현 시 가장 핵심적으로 해결할 기술 과제</label>
+                <input type="text" id="techChallenge" placeholder="예: 조명 변화에 영향을 받지 않는 알약 비전 인식의 정확도 95% 이상 확보" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-slate-800">
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">본 프로젝트가 팀원 각자의 진로에 미치는 기대효과</label>
+                <input type="text" id="careerImpact" placeholder="예: 의료 AI 헬스케어 기획 포트폴리오 구축, 청년 창업 지원사업(예비창업패키지) 출품" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-slate-800">
+              </div>
+            </div>
+
+            <!-- Checklist -->
+            <div class="pt-2">
+              <span class="font-bold text-slate-800 block mb-2">팀 제출 전 자체 점검 체크리스트:</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2 bg-white rounded border border-emerald-200">
+                  <input type="checkbox" id="chkTech" checked class="rounded text-emerald-600">
+                  <span>단순 아이디어가 아닌 실제 구동 가능한 AI 기술 로직이 정의되었는가?</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 bg-white rounded border border-emerald-200">
+                  <input type="checkbox" id="chkPain" checked class="rounded text-emerald-600">
+                  <span>실생활 사용자의 실제 고통(Pain Point)과 미충족 수요가 명확한가?</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 bg-white rounded border border-emerald-200">
+                  <input type="checkbox" id="chkBM" checked class="rounded text-emerald-600">
+                  <span>일회성에 그치지 않고 지속 가능한 수익 모델(창업 가능성)을 고려했는가?</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 bg-white rounded border border-emerald-200">
+                  <input type="checkbox" id="chkRole" checked class="rounded text-emerald-600">
+                  <span>팀원 간의 기획·기술·검증 역할 분담과 협업 계획이 합의되었는가?</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </form>
+
+      <!-- Signature Footer -->
+      <div class="mt-8 pt-6 border-t border-emerald-200 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-4">
+        <div>
+          <span>본 작성지는 <strong>AI 및 디지털 기술 실생활 활용과 진로·창업 아이디어 발굴</strong> 팀 프로젝트 연구 보고용 양식입니다.</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="dateDisplay">제출일자: 2026년 11월 3일</span>
+          <span class="font-semibold text-slate-800">팀 대표 서명: <span id="sigTeamDisplay">[팀명 미입력]</span> (인)</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastMessage" class="no-print fixed bottom-6 right-6 z-50 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300">
+    <i id="toastIcon" class="ph ph-check-circle text-emerald-400 text-lg"></i>
+    <span id="toastText">처리가 완료되었습니다.</span>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    const canvas = document.getElementById('sketchCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function initCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "14px 'Noto Sans KR', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("[여기에 AI 하드웨어 외형, 센서 배치 또는 모바일 UI 화면을 스케치하세요]", rect.width / 2, rect.height / 2);
+    }
+
+    function getCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return [clientX - rect.left, clientY - rect.top];
+    }
+
+    function startDrawing(e) {
+      isDrawing = true;
+      [lastX, lastY] = getCoords(e);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const [x, y] = getCoords(e);
+
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = document.getElementById('penColor').value;
+      ctx.lineWidth = document.getElementById('penSize').value;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      [lastX, lastY] = [x, y];
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    function clearCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      showToast("캔버스가 초기화되었습니다.", "ph-trash");
+    }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', stopDrawing);
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const rect = canvas.getBoundingClientRect();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, rect.width, rect.height);
+
+          const scale = Math.min(rect.width / img.width, rect.height / img.height);
+          const x = (rect.width / 2) - (img.width / 2) * scale;
+          const y = (rect.height / 2) - (img.height / 2) * scale;
+          ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+          showToast("스케치/사진이 성공적으로 첨부되었습니다.", "ph-image");
         };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
 
-        function playerReset() {
-            if (!player.next) {
-                player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
-            }
-            player.matrix = player.next;
-            player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
-            player.pos.y = 0;
-            player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+    // Team name sync
+    document.getElementById('teamName').addEventListener('input', function(e) {
+      const val = e.target.value.trim();
+      document.getElementById('sigTeamDisplay').textContent = val || "[팀명 미입력]";
+    });
 
-            if (collide(arena, player)) {
-                // 게임 오버 시 초기화
-                arena.forEach(row => row.fill(0));
-                player.score = 0;
-                player.level = 1;
-                dropInterval = 1000;
-                levelTimer = 0;
-                updateScore();
-            }
-        }
+    function showToast(message, iconClass = "ph-check-circle") {
+      const toast = document.getElementById('toastMessage');
+      const toastText = document.getElementById('toastText');
+      const toastIcon = document.getElementById('toastIcon');
 
-        function playerDrop() {
-            player.pos.y++;
-            if (collide(arena, player)) {
-                player.pos.y--;
-                merge(arena, player);
-                playerReset();
-                arenaSweep();
-            }
-            dropCounter = 0;
-        }
+      toastText.textContent = message;
+      toastIcon.className = `ph ${iconClass} text-emerald-400 text-lg`;
 
-        function playerMove(dir) {
-            player.pos.x += dir;
-            if (collide(arena, player)) {
-                player.pos.x -= dir;
-            }
-        }
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
 
-        function playerRotate() {
-            const pos = player.pos.x;
-            let offset = 1;
-            rotate(player.matrix);
-            while (collide(arena, player)) {
-                player.pos.x += offset;
-                offset = -(offset + (offset > 0 ? 1 : -1));
-                if (offset > player.matrix[0].length) {
-                    rotate(player.matrix, -1);
-                    player.pos.x = pos;
-                    return;
-                }
-            }
-        }
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
 
-        function rotate(matrix, dir = 1) {
-            for (let y = 0; y < matrix.length; ++y) {
-                for (let x = 0; x < y; ++x) {
-                    [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
-                }
-            }
-            if (dir > 0) { matrix.forEach(row => row.reverse()); } 
-            else { matrix.reverse(); }
-        }
+    // Load High-Quality AI Hackathon & Startup Example
+    function loadStartupExample() {
+      document.getElementById('teamName').value = "스마트케어(SmartCare)";
+      document.getElementById('sigTeamDisplay').textContent = "스마트케어(SmartCare)";
+      document.getElementById('teamLeader').value = "김보건 (20241001)";
+      document.getElementById('teamMembers').value = "이디지털(AI비전 모델링), 박간호(임상 시나리오 기획), 정창업(비즈니스 모델링)";
+      document.getElementById('careerField').value = "의료·돌봄 AI 스타트업 창업, 디지털 헬스케어 프로덕트 매니저(PM)";
 
-        function updateScore() {
-            document.getElementById('score').innerText = player.score;
-            document.getElementById('level').innerText = player.level;
-        }
+      document.getElementById('painSituation').value = "홀로 거주하시는 만성질환 어르신들이 아침/점심/저녁 복약 시간을 자주 잊거나 이미 드신 약을 또 드셔 부작용이 발생하는 문제가 심각함. 보호자가 매번 전화로 확인할 수 없고, 기존 시판 스마트 약통은 어르신이 약을 통에 일일이 채워 넣는 과정 자체가 너무 번거로워 결국 방치됨.";
+      document.getElementById('targetUser').value = "매일 3종류 이상의 약을 복용하는 65세 이상 독거노인 및 원격 케어가 필요한 직장인 자녀";
+      document.getElementById('existingLimit').value = "기존 스마트 약통은 10~20만 원대 고가이며 칸칸이 약을 채워야 하는 귀찮음이 큼. 단순 알람 시계형 제품은 어르신이 알람만 끄고 실제 약을 복용했는지 검증 불가.";
+      document.getElementById('coreProblemStatement').value = "노인이 약통에 약을 옮겨 담는 번거로움 없이, 약봉지를 그대로 놓기만 해도 AI가 식별하고 음성으로 복약을 돕는 저비용 안심 키트 부재";
 
-        // 타이머 변수
-        let dropCounter = 0;
-        let dropInterval = 1000; // 초기 낙하 속도 (1초)
-        let levelTimer = 0;      // 레벨업 측정용 타이머 (10초마다 체크)
-        let lastTime = 0;
+      document.getElementById('productName').value = "메디아이(Medi-Eye) : AI 비전 기반 1초 복약 인식 스마트 트레이 & 음성 케어봇";
+      document.getElementById('productSlogan').value = "'약봉지를 트레이에 올리기만 하세요. AI가 확인하고 따뜻한 목소리로 챙겨드립니다.'";
+      document.getElementById('solutionDetail').value = "트레이 상단에 달린 저가형 광각 카메라가 약봉지의 인쇄 정보와 알약의 색상/개수를 비전 AI로 즉시 인식(1초). 복약 시간과 일치하면 초록 불빛과 함께 친근한 손주 목소리(TTS)로 복약을 격려하고, 잘못된 약이거나 중복 복용 시 경고 안내 및 보호자 카카오톡 봇으로 즉시 사진과 알림을 전송함.";
 
-        function update(time = 0) {
-            const deltaTime = time - lastTime;
-            lastTime = time;
+      document.getElementById('techInput').value = "저가형 광각 카메라 모듈 + 무게 감지 압력 센서";
+      document.getElementById('techInputEffect').value = "어르신이 트레이에 약을 올리는 무게 변화 감지 시 자동으로 카메라가 켜져 약봉지 촬영";
+      document.getElementById('techAI').value = "경량화 객체인식(YOLOv8-nano) + 생성형 LLM(Gemini API) 복약 검증";
+      document.getElementById('techAIEffect').value = "약봉지 인쇄 문구(OCR)와 알약 외형을 1초 내 판별하여 오늘 먹을 약이 맞는지 실시간 대조";
+      document.getElementById('techOutput').value = "감성 음성 안내 스피커(TTS) + 보호자 카카오 알림톡 자동 연동";
+      document.getElementById('techOutputEffect').value = "기기 조작이 필요 없는 직관적 음성 피드백 제공, 자녀는 직장에서 실시간 안심 복약 확인";
 
-            dropCounter += deltaTime;
-            levelTimer += deltaTime;
+      document.getElementById('compA').value = "상부 비전 인식 카메라 및 광확산 LED 조명 가이드";
+      document.getElementById('compB').value = "온디바이스 AI 엣지 프로세서(라즈베리파이 5) 및 Wi-Fi 통신 모듈";
+      document.getElementById('compC').value = "고령자 친화적 원형 대형 트레이 및 양방향 스피커/마이크";
 
-            // 10초(10,000ms)마다 자동으로 레벨업
-            if (levelTimer >= 10000) {
-                player.level++;
-                levelTimer = 0;
-                // 레벨이 오를 때마다 낙하 속도를 15%씩 빠르게 조절 (최소 속도 100ms 제한)
-                dropInterval = Math.max(100, dropInterval * 0.85);
-                updateScore();
-            }
+      document.getElementById('flowStep1').value = "약국 조제 약봉지 300장의 OCR 텍스트 및 알약 형태 데이터셋 수집 및 경량 모델 학습";
+      document.getElementById('flowStep2').value = "카메라 트레이 시제품 3D 프린팅 제작 및 라즈베리파이 기반 AI 판별 로직 프로그래밍";
+      document.getElementById('flowStep3').value = "모의 어르신 10명 대상 사용성 테스트 진행 후 음성 크기 및 조명 반사 오인식 개선";
 
-            if (dropCounter > dropInterval) {
-                playerDrop();
-            }
+      document.getElementById('bmTarget').value = "독거 부모님을 둔 30~50대 자녀(B2C) 및 지자체 독거노인 통합돌봄 사업단·방문간호센터(B2G)";
+      document.getElementById('bmRevenue').value = "디바이스 초기 보급가 49,000원 + 월 6,900원의 실시간 복약 데이터 및 보호자 알림 구독 서비스(SaaS)";
+      document.getElementById('bmAdvantage').value = "복잡한 세팅 없이 '놓기만 하면 끝'인 초간단 UX, 전문 간호 지식 기반의 복약 부작용 모니터링 알고리즘";
 
-            draw();
-            requestAnimationFrame(update);
-        }
+      document.getElementById('techChallenge').value = "투명 약봉지 표면의 빛 반사 환경에서도 글자와 알약을 98% 이상 정확도로 식별하는 비전 알고리즘 최적화";
+      document.getElementById('careerImpact').value = "간호 전공의 임상 관점과 최신 AI 비전 기술을 융합한 독창적 포트폴리오 확보 및 중기부 청년창업사관학교 지원 연계";
 
-        // 키보드 조작 이벤트 리스너
-        document.addEventListener('keydown', event => {
-            // 브라우저 음악 자동재생 정책 대응 (첫 키 입력 시 음악 실행)
-            if (bgm.paused) { bgm.play().catch(e => console.log("음악 재생 시작")); }
+      drawStartupSketch();
+      showToast("AI 해커톤 & 창업 아이템 예시가 입력되었습니다!", "ph-sparkle");
+    }
 
-            if (event.key === 'ArrowLeft') {
-                playerMove(-1);
-            } else if (event.key === 'ArrowRight') {
-                playerMove(1);
-            } else if (event.key === 'ArrowDown') {
-                playerDrop();
-            } else if (event.key === 'ArrowUp') {
-                playerRotate();
-            } else if (event.key === ' ') { // 스페이스바: 하드 드롭
-                while (!collide(arena, player)) {
-                    player.pos.y++;
-                }
-                player.pos.y--;
-                merge(arena, player);
-                playerReset();
-                arenaSweep();
-                event.preventDefault(); // 스페이스바 화면 스크롤 방지
-            }
-        });
+    function drawStartupSketch() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, rect.width, rect.height);
 
-        // 첫 클릭 시에도 음악이 켜지도록 유도
-        document.body.addEventListener('click', () => {
-            if (bgm.paused) { bgm.play(); }
-        });
+      ctx.save();
+      ctx.strokeStyle = "#059669";
+      ctx.lineWidth = 3;
 
-        // 초기 게임 시작
-        playerReset();
-        updateScore();
-        update();
-    </script>
+      // Base Tray
+      ctx.beginPath();
+      ctx.ellipse(rect.width / 2, rect.height / 2 + 50, 140, 50, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Top Arch Arm
+      ctx.beginPath();
+      ctx.strokeStyle = "#0d9488";
+      ctx.lineWidth = 4;
+      ctx.arc(rect.width / 2, rect.height / 2 + 10, 85, Math.PI, 0, false);
+      ctx.stroke();
+
+      // Camera Eye Module
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.arc(rect.width / 2, rect.height / 2 - 75, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Labels & Notes
+      ctx.fillStyle = "#334155";
+      ctx.font = "12px 'Noto Sans KR', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("AI 비전 카메라 (약봉지/알약 자동 인식)", rect.width / 2, rect.height / 2 - 100);
+      ctx.fillText("스마트 인식 트레이 (무게 감지 센서 탑재)", rect.width / 2, rect.height / 2 + 115);
+      ctx.fillText("음성 스피커 & 안내 LED", rect.width / 2 - 120, rect.height / 2);
+
+      ctx.restore();
+    }
+
+    function clearAllForm() {
+      document.getElementById('startupForm').reset();
+      clearCanvas();
+      document.getElementById('sigTeamDisplay').textContent = "[팀명 미입력]";
+      showToast("모든 입력 항목이 초기화되었습니다.", "ph-arrow-counter-clockwise");
+    }
+
+    // PDF / 인쇄 시 잘림 방지: Form 태그를 온전한 Auto-wrapping text view로 치환
+    function prepareAndPrint() {
+      document.querySelectorAll('.print-rendered-box').forEach(el => el.remove());
+
+      // 1. 모든 text input 처리
+      const inputs = document.querySelectorAll('#startupForm input[type="text"]');
+      inputs.forEach(input => {
+        input.classList.add('print-hidden-control');
+        const printDiv = document.createElement('div');
+        printDiv.className = 'print-rendered-box text-xs text-slate-800';
+        printDiv.textContent = input.value.trim() || input.placeholder || '';
+        input.parentNode.insertBefore(printDiv, input);
+      });
+
+      // 2. 모든 textarea 처리
+      const textareas = document.querySelectorAll('#startupForm textarea');
+      textareas.forEach(ta => {
+        ta.classList.add('print-hidden-control');
+        const printDiv = document.createElement('div');
+        printDiv.className = 'print-rendered-box text-xs text-slate-800';
+        printDiv.textContent = ta.value.trim() || ta.placeholder || '';
+        ta.parentNode.insertBefore(printDiv, ta);
+      });
+
+      // 브라우저 인쇄 대화상자 호출
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    window.addEventListener('afterprint', () => {
+      document.querySelectorAll('.print-rendered-box').forEach(el => el.remove());
+      document.querySelectorAll('.print-hidden-control').forEach(el => el.classList.remove('print-hidden-control'));
+    });
+
+    window.onload = function() {
+      initCanvas();
+      
+      window.addEventListener('resize', () => {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.drawImage(canvas, 0, 0);
+
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * window.devicePixelRatio;
+        canvas.height = rect.height * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        ctx.drawImage(tempCanvas, 0, 0, rect.width, rect.height);
+      });
+    };
+  </script>
 </body>
 </html>
