@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>일일 작업일지 (오전/오후)</title>
-  <!-- HTML 캡처 및 PDF 변환 라이브러리 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
@@ -35,7 +34,6 @@
       line-height: 1.5;
     }
 
-    /* 상단 컨트롤 바 */
     .toolbar {
       max-width: 210mm;
       margin: 0 auto 14px auto;
@@ -100,7 +98,6 @@
       background-color: #fecaca;
     }
 
-    /* A4 용지 컨테이너 */
     .page-container {
       width: 210mm;
       min-height: 297mm;
@@ -113,7 +110,6 @@
       flex-direction: column;
     }
 
-    /* PDF 캡처 전용 스타일 (모든 폼 요소를 텍스트 미러로 100% 전환) */
     .page-container.pdf-exporting {
       width: 718px !important;
       min-height: 1015px !important;
@@ -130,7 +126,6 @@
       flex: 1;
     }
 
-    /* 헤더 */
     .doc-header {
       border-bottom: 2.5px solid var(--primary);
       padding-bottom: 7px;
@@ -171,7 +166,6 @@
       background: #ffffff;
     }
 
-    /* 기본 정보 테이블 */
     .info-table {
       width: 100%;
       border-collapse: collapse;
@@ -209,7 +203,6 @@
       background: transparent;
     }
 
-    /* PDF 캡처 시 상단 입력칸 치환용 텍스트 박스 */
     .field-mirror {
       display: none;
       font-size: 12.5px;
@@ -227,7 +220,6 @@
       padding: 2px 4px;
     }
 
-    /* 오전/오후 섹션 블록 */
     .session-box {
       border: 1.5px solid var(--border);
       border-radius: 6px;
@@ -252,7 +244,6 @@
       background-color: #0f766e !important;
     }
 
-    /* 좌우 분할 레이아웃: 왼쪽 사진 세로(1열) + 오른쪽 작업 내용 */
     .session-body {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
@@ -268,7 +259,6 @@
       padding: 8px 10px !important;
     }
 
-    /* 사진 첨부 영역 (세로 1열 배치) */
     .photo-area {
       display: flex;
       flex-direction: column;
@@ -317,7 +307,6 @@
       background-color: #ffffff;
     }
 
-    /* 1페이지에 모두 들어가도록 축소된 세로 배열 사진 영역 */
     .photo-dropzone {
       border: 1.5px dashed #94a3b8;
       border-radius: 4px;
@@ -363,7 +352,6 @@
       margin-bottom: 1px;
     }
 
-    /* 원본 비율 유지 */
     .photo-preview {
       width: auto;
       height: auto;
@@ -403,7 +391,6 @@
       background-color: #cbd5e1;
     }
 
-    /* 작업 내용 입력 영역 (왼쪽 사진 2칸 높이와 균형 맞춤) */
     .text-area-wrap {
       display: flex;
       flex-direction: column;
@@ -429,7 +416,6 @@
       box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.1);
     }
 
-    /* 하단 종합 점검 */
     .footer-box {
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -452,7 +438,6 @@
       outline: none;
     }
 
-    /* 페이지 맨 아래 바닥글 영역 */
     .doc-footer {
       margin-top: auto;
       padding-top: 8px;
@@ -473,7 +458,6 @@
       border-radius: 999px;
     }
 
-    /* 텍스트 잘림 방지용 인쇄/PDF 미러 DIV */
     .print-mirror {
       display: none;
       white-space: pre-wrap;
@@ -507,7 +491,6 @@
       word-break: break-word;
     }
 
-    /* PDF 캡처 및 인쇄 시 폼 컨트롤 숨기고 일반 텍스트 미러만 표시 */
     .pdf-exporting .work-textarea,
     .pdf-exporting .footer-textarea,
     .pdf-exporting .photo-caption-input,
@@ -525,7 +508,6 @@
       display: block !important;
     }
 
-    /* 브라우저 인쇄 시에도 1페이지 바닥글 위치 유지 */
     @page {
       size: A4 portrait;
       margin: 8mm;
@@ -586,7 +568,6 @@
       }
     }
 
-    /* 모달 공통 스타일 */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -695,11 +676,10 @@
       border: 1px solid #e2e8f0;
     }
 
-    /* 알림/확인 대화상자 */
     .dialog-box {
       background: #ffffff;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       border-radius: 10px;
       padding: 20px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
@@ -718,6 +698,7 @@
       white-space: pre-line;
       line-height: 1.55;
       margin-bottom: 18px;
+      word-break: break-word;
     }
 
     .dialog-buttons {
@@ -739,7 +720,6 @@
 </head>
 <body>
 
-  <!-- 상단 컨트롤 바 -->
   <div class="toolbar">
     <div class="status-badge">
       <span class="status-dot"></span>
@@ -751,7 +731,6 @@
     </div>
   </div>
 
-  <!-- A4 작업일지 본문 -->
   <div class="page-container" id="reportArea">
     <div class="page-main-content" id="mainContentArea">
       <div class="doc-header">
@@ -772,7 +751,6 @@
         </div>
       </div>
 
-      <!-- 기본 정보 테이블 -->
       <table class="info-table">
         <tr>
           <th>작성일자</th>
@@ -800,7 +778,6 @@
         </tr>
       </table>
 
-      <!-- 1. 오전 작업 섹션 -->
       <div class="session-box" id="amSectionBox">
         <div class="session-header">
           <span>1. 오전 작업 기록 (AM)</span>
@@ -824,7 +801,6 @@
         </div>
       </div>
 
-      <!-- 2. 오후 작업 섹션 -->
       <div class="session-box" id="pmSectionBox">
         <div class="session-header pm">
           <span>2. 오후 작업 기록 (PM)</span>
@@ -848,7 +824,6 @@
         </div>
       </div>
 
-      <!-- 종합 안전 점검 -->
       <div class="footer-box">
         <div class="field-label" style="margin-bottom: 2px;">
           <span>종합 안전 점검 및 멘토/강사 피드백</span>
@@ -859,14 +834,12 @@
       </div>
     </div>
 
-    <!-- 하단 바닥글 사업 레이블 -->
     <footer class="doc-footer">
       <span class="program-badge">2026년 창원형 교육발전특구사업</span>
       <span class="program-badge">경남대학교 소형전기자동차 제작수업</span>
     </footer>
   </div>
 
-  <!-- PDF 미리보기 모달 -->
   <div class="modal-overlay" id="pdfPreviewModal">
     <div class="modal-box">
       <div class="modal-header">
@@ -880,7 +853,6 @@
     </div>
   </div>
 
-  <!-- 알림/확인 모달 -->
   <div class="modal-overlay" id="customDialogModal">
     <div class="dialog-box">
       <div class="dialog-title" id="dialogTitle">안내</div>
@@ -890,7 +862,6 @@
   </div>
 
   <script>
-    // ★ 아래 따옴표 안에 Google Apps Script에서 배포한 웹 앱 URL을 입력하세요 ★
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyl9oj6sAMId9hqRxTBM-GRx90cLAyYHdsdzKX7GnhHRh9xW29jd7Yj63rousZfxqcO/exec';
 
     const STORAGE_KEY = 'daily_work_log_v4';
@@ -1405,7 +1376,6 @@
         const offsetX = (pageWidth - renderW) / 2;
         pdf.addImage(imgObj.dataUrl, 'JPEG', offsetX, marginY, renderW, renderH);
 
-        // 1. 기기 로컬 다운로드
         pdf.save(currentPdfFileName);
       } catch (pdfErr) {
         console.error('PDF 생성 오류:', pdfErr);
@@ -1415,15 +1385,14 @@
         return;
       }
 
-      // 2. 구글 드라이브 자동 업로드 (CORS 차단 방지: no-cors 모드 사용)
       try {
         const teamName = document.getElementById('teamName').value.trim();
         await uploadPdfToGoogleDrive(pdf, currentPdfFileName, teamName);
       } catch (driveErr) {
         console.error('구글 드라이브 전송 오류:', driveErr);
         showNoticeDialog(
-          '다운로드 완료 (드라이브 전송 실패)',
-          `'${currentPdfFileName}' 파일은 기기에 저장되었으나, 구글 드라이브 전송 중 네트워크 오류가 발생했습니다.\n인터넷 연결과 GOOGLE_SCRIPT_URL 설정을 확인해 주세요.`
+          '다운로드 완료 (드라이브 저장 실패)',
+          `'${currentPdfFileName}' 파일은 기기에 저장되었으나, 구글 드라이브 저장에 실패했습니다.\n\n[확인 사항]\n1. Apps Script 배포 시 액세스 권한이 '모든 사용자'인지 확인\n2. 코드 수정 후 '새 버전'으로 재배포했는지 확인\n\n상세 오류: ${driveErr.message || driveErr}`
         );
       } finally {
         dlBtn.textContent = origText;
@@ -1432,17 +1401,12 @@
     }
 
     async function uploadPdfToGoogleDrive(pdfInstance, fileName, teamName) {
-      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '여기에_복사한_웹_앱_URL_입력' || !GOOGLE_SCRIPT_URL.startsWith('http')) {
-        showNoticeDialog('다운로드 완료', `'${fileName}' 파일이 기기에 저장되었습니다.\n(구글 드라이브 자동 저장을 사용하려면 HTML 상단의 GOOGLE_SCRIPT_URL에 웹 앱 주소를 입력해 주세요.)`);
-        return;
-      }
-
       const pdfBase64 = pdfInstance.output('datauristring');
       const teamFolder = teamName.endsWith('팀') ? teamName : `${teamName}팀`;
 
-      await fetch(GOOGLE_SCRIPT_URL, {
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
         method: 'POST',
-        mode: 'no-cors',
+        redirect: 'follow',
         headers: {
           'Content-Type': 'text/plain;charset=utf-8'
         },
@@ -1453,10 +1417,26 @@
         })
       });
 
-      showNoticeDialog(
-        '제출 및 다운로드 완료',
-        `기기 다운로드와 함께 구글 드라이브 [${teamFolder}] 폴더로 '${fileName}' 파일 전송이 완료되었습니다!`
-      );
+      if (!response.ok) {
+        throw new Error(`HTTP 응답 오류 (${response.status})`);
+      }
+
+      const resultText = await response.text();
+      let result;
+      try {
+        result = JSON.parse(resultText);
+      } catch (parseErr) {
+        throw new Error('구글 앱스 스크립트에서 올바른 JSON 응답이 오지 않았습니다. (배포 시 액세스 권한이 "모든 사용자"인지 확인해 주세요.)');
+      }
+
+      if (result.status === 'success') {
+        showNoticeDialog(
+          '제출 및 다운로드 완료',
+          `구글 드라이브 [${result.folderName}] 폴더에 '${result.fileName}' 파일이 실제로 저장되었습니다!`
+        );
+      } else {
+        throw new Error(result.message || '구글 드라이브 내부 저장 오류');
+      }
     }
 
     function confirmResetForm() {
