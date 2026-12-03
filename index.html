@@ -747,7 +747,7 @@
     </div>
     <div class="btn-group">
       <button type="button" class="btn-reset" onclick="confirmResetForm()">내용 전체 초기화</button>
-      <button type="button" class="btn-pdf" id="pdfBtn" onclick="openPdfPreview()">PDF 미리보기 / 다운로드</button>
+      <button type="button" class="btn-pdf" id="pdfBtn" onclick="openPdfPreview()">PDF 미리보기 / 제출</button>
     </div>
   </div>
 
@@ -872,7 +872,7 @@
       <div class="modal-header">
         <div class="modal-title" id="previewFileName">PDF 미리보기</div>
         <div class="modal-actions">
-          <button type="button" class="btn-download-now" id="downloadPdfBtn" onclick="downloadCurrentPdf()">PDF 다운로드</button>
+          <button type="button" class="btn-download-now" id="downloadPdfBtn" onclick="downloadCurrentPdf()">PDF 다운로드 및 드라이브 제출</button>
           <button type="button" class="btn-close-modal" onclick="closePdfPreview()">닫기</button>
         </div>
       </div>
@@ -890,6 +890,9 @@
   </div>
 
   <script>
+    // ★ 아래 따옴표 안에 Google Apps Script에서 배포한 웹 앱 URL을 입력하세요 ★
+    const GOOGLE_SCRIPT_URL = '여기에_복사한_웹_앱_URL_입력';
+
     const STORAGE_KEY = 'daily_work_log_v4';
     const textFields = [
       'daySelect', 'workDate', 'teamName', 'teamLeader', 'teamMembers',
@@ -1369,7 +1372,7 @@
 
       const dlBtn = document.getElementById('downloadPdfBtn');
       const origText = dlBtn.textContent;
-      dlBtn.textContent = 'PDF 저장 중...';
+      dlBtn.textContent = '저장 및 드라이브 전송 중...';
       dlBtn.disabled = true;
 
       try {
@@ -1400,13 +1403,44 @@
         const offsetX = (pageWidth - renderW) / 2;
         pdf.addImage(imgObj.dataUrl, 'JPEG', offsetX, marginY, renderW, renderH);
 
+        // 1. 기기 로컬 다운로드
         pdf.save(currentPdfFileName);
+
+        // 2. 구글 드라이브 자동 업로드
+        const teamName = document.getElementById('teamName').value.trim();
+        await uploadPdfToGoogleDrive(pdf, currentPdfFileName, teamName);
       } catch (err) {
         console.error('PDF 저장 오류:', err);
         showNoticeDialog('저장 오류', 'PDF 파일 저장 중 오류가 발생했습니다.');
       } finally {
         dlBtn.textContent = origText;
         dlBtn.disabled = false;
+      }
+    }
+
+    async function uploadPdfToGoogleDrive(pdfInstance, fileName, teamName) {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '여기에_복사한_웹_앱_URL_입력') {
+        showNoticeDialog('다운로드 완료', `'${fileName}' 파일이 기기에 저장되었습니다.\n(구글 드라이브 자동 저장을 활성화하려면 HTML 상단의 GOOGLE_SCRIPT_URL을 설정해 주세요.)`);
+        return;
+      }
+
+      const pdfBase64 = pdfInstance.output('datauristring');
+      const teamFolder = teamName.endsWith('팀') ? teamName : `${teamName}팀`;
+
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName: fileName,
+          teamFolder: teamFolder,
+          pdfBase64: pdfBase64
+        })
+      });
+
+      const result = await response.json();
+      if (result.status === 'success') {
+        showNoticeDialog('제출 완료', `구글 드라이브 [${result.folderName}] 폴더에 '${result.fileName}' 저장이 완료되었습니다!`);
+      } else {
+        showNoticeDialog('전송 오류', '구글 드라이브 전송 중 오류가 발생했습니다: ' + result.message);
       }
     }
 
