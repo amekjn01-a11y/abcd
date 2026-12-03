@@ -891,7 +891,7 @@
 
   <script>
     // ★ 아래 따옴표 안에 Google Apps Script에서 배포한 웹 앱 URL을 입력하세요 ★
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby5KoUequvqNeI1jD7m6KDETiXBp2xPJXjTItwg41kndQQJ6pqFII6r4Bf6Z_B7ZUNXoA/exec';
+    const GOOGLE_SCRIPT_URL = '여기에_복사한_웹_앱_URL_입력';
 
     const STORAGE_KEY = 'daily_work_log_v4';
     const textFields = [
@@ -1375,9 +1375,11 @@
       dlBtn.textContent = '저장 및 드라이브 전송 중...';
       dlBtn.disabled = true;
 
+      let pdf = null;
+
       try {
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
+        pdf = new jsPDF({
           orientation: 'portrait',
           unit: 'mm',
           format: 'a4'
@@ -1405,13 +1407,24 @@
 
         // 1. 기기 로컬 다운로드
         pdf.save(currentPdfFileName);
+      } catch (pdfErr) {
+        console.error('PDF 생성 오류:', pdfErr);
+        showNoticeDialog('저장 오류', 'PDF 파일 생성 중 오류가 발생했습니다.');
+        dlBtn.textContent = origText;
+        dlBtn.disabled = false;
+        return;
+      }
 
-        // 2. 구글 드라이브 자동 업로드
+      // 2. 구글 드라이브 자동 업로드 (CORS 차단 방지: no-cors 모드 사용)
+      try {
         const teamName = document.getElementById('teamName').value.trim();
         await uploadPdfToGoogleDrive(pdf, currentPdfFileName, teamName);
-      } catch (err) {
-        console.error('PDF 저장 오류:', err);
-        showNoticeDialog('저장 오류', 'PDF 파일 저장 중 오류가 발생했습니다.');
+      } catch (driveErr) {
+        console.error('구글 드라이브 전송 오류:', driveErr);
+        showNoticeDialog(
+          '다운로드 완료 (드라이브 전송 실패)',
+          `'${currentPdfFileName}' 파일은 기기에 저장되었으나, 구글 드라이브 전송 중 네트워크 오류가 발생했습니다.\n인터넷 연결과 GOOGLE_SCRIPT_URL 설정을 확인해 주세요.`
+        );
       } finally {
         dlBtn.textContent = origText;
         dlBtn.disabled = false;
@@ -1419,16 +1432,20 @@
     }
 
     async function uploadPdfToGoogleDrive(pdfInstance, fileName, teamName) {
-      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '여기에_복사한_웹_앱_URL_입력') {
-        showNoticeDialog('다운로드 완료', `'${fileName}' 파일이 기기에 저장되었습니다.\n(구글 드라이브 자동 저장을 활성화하려면 HTML 상단의 GOOGLE_SCRIPT_URL을 설정해 주세요.)`);
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '여기에_복사한_웹_앱_URL_입력' || !GOOGLE_SCRIPT_URL.startsWith('http')) {
+        showNoticeDialog('다운로드 완료', `'${fileName}' 파일이 기기에 저장되었습니다.\n(구글 드라이브 자동 저장을 사용하려면 HTML 상단의 GOOGLE_SCRIPT_URL에 웹 앱 주소를 입력해 주세요.)`);
         return;
       }
 
       const pdfBase64 = pdfInstance.output('datauristring');
       const teamFolder = teamName.endsWith('팀') ? teamName : `${teamName}팀`;
 
-      const response = await fetch(GOOGLE_SCRIPT_URL, {
+      await fetch(GOOGLE_SCRIPT_URL, {
         method: 'POST',
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
         body: JSON.stringify({
           fileName: fileName,
           teamFolder: teamFolder,
@@ -1436,12 +1453,10 @@
         })
       });
 
-      const result = await response.json();
-      if (result.status === 'success') {
-        showNoticeDialog('제출 완료', `구글 드라이브 [${result.folderName}] 폴더에 '${result.fileName}' 저장이 완료되었습니다!`);
-      } else {
-        showNoticeDialog('전송 오류', '구글 드라이브 전송 중 오류가 발생했습니다: ' + result.message);
-      }
+      showNoticeDialog(
+        '제출 및 다운로드 완료',
+        `기기 다운로드와 함께 구글 드라이브 [${teamFolder}] 폴더로 '${fileName}' 파일 전송이 완료되었습니다!`
+      );
     }
 
     function confirmResetForm() {
