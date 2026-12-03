@@ -4,10 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>일일 작업일지 (오전/오후)</title>
-  <!-- html2pdf 라이브러리 추가: iframe 환경에서도 즉시 PDF 파일로 직접 다운로드 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <!-- pdf.js 라이브러리 추가: 샌드박스 iframe에서도 blob PDF가 차단되지 않고 선명하게 미리보기 렌더링 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- HTML 캡처 및 PDF 변환 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -25,6 +24,8 @@
       margin: 0;
       padding: 0;
       font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
 
     body {
@@ -34,12 +35,12 @@
       line-height: 1.5;
     }
 
-    /* 상단 컨트롤 바 (인쇄 시 숨김) */
+    /* 상단 컨트롤 바 */
     .toolbar {
       max-width: 210mm;
-      margin: 0 auto 16px auto;
+      margin: 0 auto 14px auto;
       background: #ffffff;
-      padding: 12px 20px;
+      padding: 12px 18px;
       border-radius: 8px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
       display: flex;
@@ -90,11 +91,6 @@
       background-color: #172554;
     }
 
-    .btn-pdf:disabled {
-      background-color: #94a3b8;
-      cursor: not-allowed;
-    }
-
     .btn-reset {
       background-color: #fee2e2;
       color: var(--danger);
@@ -104,154 +100,40 @@
       background-color: #fecaca;
     }
 
-    /* 커스텀 알림/확인 모달 (alert/confirm 대체) */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.5);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
-      padding: 16px;
-    }
-
-    .modal-overlay.active {
-      display: flex;
-    }
-
-    .modal-box {
-      background: #ffffff;
-      border-radius: 10px;
-      max-width: 420px;
-      width: 100%;
-      padding: 20px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
-    }
-
-    .modal-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 10px;
-    }
-
-    .modal-message {
-      font-size: 13.5px;
-      color: #334155;
-      white-space: pre-line;
-      margin-bottom: 18px;
-      line-height: 1.6;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .btn-modal-cancel {
-      background-color: #e2e8f0;
-      color: #334155;
-    }
-
-    .btn-modal-confirm {
-      background-color: var(--primary);
-      color: #ffffff;
-    }
-
-    .btn-modal-danger {
-      background-color: var(--danger);
-      color: #ffffff;
-    }
-
-    /* PDF 미리보기 전용 모달 스타일 */
-    .pdf-preview-box {
-      background: #ffffff;
-      border-radius: 10px;
-      max-width: 860px;
-      width: 96%;
-      height: 88vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
-    }
-
-    .pdf-preview-header {
-      padding: 12px 18px;
-      background-color: var(--primary);
-      color: #ffffff;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .pdf-preview-title {
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .pdf-preview-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .btn-preview-download {
-      background-color: #22c55e;
-      color: #ffffff;
-    }
-
-    .btn-preview-download:hover {
-      background-color: #16a34a;
-    }
-
-    .btn-preview-close {
-      background-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-    }
-
-    .btn-preview-close:hover {
-      background-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .pdf-preview-body {
-      flex: 1;
-      background-color: #334155;
-      position: relative;
-      overflow-y: auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .pdf-preview-canvas {
-      max-width: 100%;
-      height: auto;
-      background-color: #ffffff;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-      border-radius: 2px;
-      display: block;
-    }
-
     /* A4 용지 컨테이너 */
     .page-container {
       width: 210mm;
       min-height: 297mm;
       margin: 0 auto;
       background: #ffffff;
-      padding: 10mm 13mm;
+      padding: 11mm 13mm;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
       border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* PDF 캡처 전용 스타일 (모든 폼 요소를 텍스트 미러로 100% 전환) */
+    .page-container.pdf-exporting {
+      width: 718px !important;
+      min-height: 1015px !important;
+      padding: 14px 18px !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      background: #ffffff !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    .page-main-content {
+      flex: 1;
     }
 
     /* 헤더 */
     .doc-header {
       border-bottom: 2.5px solid var(--primary);
-      padding-bottom: 6px;
+      padding-bottom: 7px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
@@ -263,11 +145,30 @@
       font-weight: 800;
       color: var(--primary);
       letter-spacing: -0.5px;
+      line-height: 1.25;
     }
 
     .doc-subtitle {
       font-size: 11.5px;
       color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .day-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .day-select-wrap select {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 12px;
+      color: var(--text-main);
+      background: #ffffff;
     }
 
     /* 기본 정보 테이블 */
@@ -283,74 +184,47 @@
       border: 1px solid var(--border);
       padding: 6px 9px;
       vertical-align: middle;
-      word-break: keep-all;
-      overflow-wrap: break-word;
+      line-height: 1.4;
     }
 
     .info-table th {
-      background-color: var(--primary-light);
-      color: var(--primary);
+      background-color: var(--primary-light) !important;
+      color: var(--primary) !important;
       font-weight: 700;
-      width: 14%;
+      width: 13%;
       text-align: center;
     }
 
     .info-table td {
-      width: 36%;
+      width: 37%;
     }
 
-    .info-table input, .info-table select {
+    .info-table input {
       width: 100%;
       border: none;
       outline: none;
-      font-size: 13px;
-      color: var(--text-main);
-      background: transparent;
-      line-height: 1.5;
-      height: auto;
-      padding: 2px 0;
-    }
-
-    .info-table th {
-      background-color: var(--primary-light);
-      color: var(--primary);
-      font-weight: 700;
-      width: 14%;
-      text-align: center;
-    }
-
-    .info-table td {
-      width: 36%;
-    }
-
-    .info-table input, .info-table select {
-      width: 100%;
-      border: none;
-      outline: none;
-      font-size: 13px;
+      font-size: 12.5px;
+      line-height: 1.4;
       color: var(--text-main);
       background: transparent;
     }
 
-    /* 팀원 이름 등 길어질 수 있는 셀 자동 확장 텍스트영역 */
-    .info-auto-textarea {
-      width: 100%;
-      min-height: 22px;
-      border: none;
-      outline: none;
-      font-size: 13px;
-      line-height: 1.45;
+    /* PDF 캡처 시 상단 입력칸 치환용 텍스트 박스 */
+    .field-mirror {
+      display: none;
+      font-size: 12.5px;
+      line-height: 1.4;
       color: var(--text-main);
-      background: transparent;
-      resize: none;
-      overflow: hidden;
-      display: block;
       word-break: break-word;
-      overflow-wrap: break-word;
+      min-height: 18px;
     }
 
-    .info-table input:focus, .info-auto-textarea:focus {
-      background-color: #f8fafc;
+    .day-mirror {
+      display: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      padding: 2px 4px;
     }
 
     /* 오전/오후 섹션 블록 */
@@ -359,34 +233,26 @@
       border-radius: 6px;
       margin-bottom: 10px;
       overflow: hidden;
+      background: #ffffff;
     }
 
     .session-header {
-      background-color: var(--primary) !important;
+      background-color: #1e3a8a !important;
       color: #ffffff !important;
-      padding: 8px 12px;
-      font-size: 13.5px;
-      line-height: 1.4;
+      padding: 6px 12px;
+      font-size: 13px;
       font-weight: 700;
+      line-height: 1.35;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
     }
 
     .session-header.pm {
       background-color: #0f766e !important;
-      color: #ffffff !important;
     }
 
-    .session-time {
-      font-size: 12px;
-      font-weight: 400;
-      opacity: 0.95;
-    }
-
-    /* 좌우 분할 레이아웃: 왼쪽 사진 세로(1열) 배치 + 오른쪽 작업 내용 */
+    /* 좌우 분할 레이아웃: 왼쪽 사진 세로(1열) + 오른쪽 작업 내용 */
     .session-body {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
@@ -395,24 +261,47 @@
       align-items: start;
     }
 
+    .page-container.pdf-exporting .session-body {
+      display: grid !important;
+      grid-template-columns: 1fr 1.15fr !important;
+      gap: 10px !important;
+      padding: 8px 10px !important;
+    }
+
     /* 사진 첨부 영역 (세로 1열 배치) */
     .photo-area {
       display: flex;
       flex-direction: column;
     }
 
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-main);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .req-badge {
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
     .btn-add-photo {
-      background-color: var(--primary-light);
-      color: var(--primary);
-      border: 1px solid #bfdbfe;
-      padding: 2px 8px;
+      background-color: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 7px;
       font-size: 11px;
       border-radius: 4px;
       font-weight: 700;
     }
 
     .btn-add-photo:hover {
-      background-color: #dbeafe;
+      background-color: #bae6fd;
     }
 
     .photo-grid {
@@ -426,10 +315,9 @@
       border-radius: 5px;
       padding: 4px;
       background-color: #ffffff;
-      page-break-inside: avoid;
-      break-inside: avoid;
     }
 
+    /* 1페이지에 모두 들어가도록 축소된 세로 배열 사진 영역 */
     .photo-dropzone {
       border: 1.5px dashed #94a3b8;
       border-radius: 4px;
@@ -446,6 +334,11 @@
       transition: border-color 0.2s;
     }
 
+    .page-container.pdf-exporting .photo-dropzone {
+      height: 74px !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+
     .photo-dropzone:hover {
       border-color: var(--primary);
       background-color: #f1f5f9;
@@ -457,66 +350,60 @@
     }
 
     .photo-placeholder {
-      padding: 10px;
+      padding: 4px;
       color: var(--text-muted);
-      font-size: 11.5px;
+      font-size: 10.5px;
+      line-height: 1.3;
     }
 
     .photo-placeholder strong {
       display: block;
       color: var(--primary);
-      font-size: 12.5px;
-      margin-bottom: 3px;
+      font-size: 11px;
+      margin-bottom: 1px;
     }
 
+    /* 원본 비율 유지 */
     .photo-preview {
-      max-width: 100%;
-      max-height: 100%;
       width: auto;
       height: auto;
-      object-fit: contain;
-      background-color: #ffffff;
+      max-width: 100%;
+      max-height: 100%;
       display: none;
     }
 
     .photo-actions {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 5px;
-      margin-top: 4px;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
     }
 
-    /* 사진 설명도 길어지면 줄바꿈되어 잘리지 않도록 자동 확장 */
-    .photo-caption-textarea {
+    .photo-caption-input {
       flex: 1;
-      min-height: 22px;
+      min-width: 0;
       border: 1px solid var(--border);
       border-radius: 4px;
-      padding: 3px 6px;
+      padding: 2px 6px;
       font-size: 11px;
       line-height: 1.35;
-      resize: none;
-      overflow: hidden;
-      color: var(--text-main);
-      word-break: break-word;
-      overflow-wrap: break-word;
     }
 
     .btn-del-photo {
       background-color: #e2e8f0;
       color: #475569;
-      padding: 3px 7px;
+      padding: 2px 6px;
       font-size: 10.5px;
       border-radius: 4px;
-      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .btn-del-photo:hover {
       background-color: #cbd5e1;
     }
 
-    /* 작업 내용 입력 영역 (자동 높이 확장) */
+    /* 작업 내용 입력 영역 (왼쪽 사진 2칸 높이와 균형 맞춤) */
     .text-area-wrap {
       display: flex;
       flex-direction: column;
@@ -527,16 +414,14 @@
       width: 100%;
       min-height: 214px;
       border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 6px 8px;
+      border-radius: 6px;
+      padding: 7px 9px;
       font-size: 12px;
-      line-height: 1.45;
+      line-height: 1.5;
       resize: none;
       overflow: hidden;
       outline: none;
       color: var(--text-main);
-      word-break: break-word;
-      overflow-wrap: break-word;
     }
 
     .work-textarea:focus {
@@ -544,30 +429,13 @@
       box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.1);
     }
 
-    .field-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 5px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .req-badge {
-      color: var(--danger);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    /* 하단 특이사항 및 확인란 */
+    /* 하단 종합 점검 */
     .footer-box {
       border: 1px solid var(--border);
-      border-radius: 5px;
+      border-radius: 6px;
       padding: 7px 10px;
       font-size: 12px;
-      page-break-inside: avoid;
-      break-inside: avoid;
+      margin-bottom: 10px;
     }
 
     .footer-textarea {
@@ -577,290 +445,293 @@
       border-radius: 4px;
       padding: 5px 8px;
       font-size: 12px;
-      line-height: 1.45;
+      line-height: 1.4;
       resize: none;
       overflow: hidden;
-      margin-top: 3px;
+      margin-top: 4px;
       outline: none;
-      word-break: break-word;
-      overflow-wrap: break-word;
     }
 
-    .footer-textarea:focus {
-      border-color: var(--primary);
-    }
-
-    /* 페이지 최하단 사업 및 수업 레이블 */
-    .program-footer-labels {
-      margin-top: 8px;
-      padding-top: 7px;
-      border-top: 1.5px solid #e2e8f0;
+    /* 페이지 맨 아래 바닥글 영역 */
+    .doc-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      page-break-inside: avoid;
-      break-inside: avoid;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #1e3a8a;
     }
 
     .program-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--primary);
-      background-color: var(--primary-light);
+      background-color: #eff6ff !important;
       border: 1px solid #bfdbfe;
-      padding: 4px 10px;
-      border-radius: 9999px;
+      padding: 3px 10px;
+      border-radius: 999px;
     }
 
-    .program-badge.univ {
-      color: #0f766e;
-      background-color: #f0fdfa;
-      border-color: #99f6e4;
-    }
-
-    /* 인쇄 및 PDF 출력 시 텍스트가 절대 잘리지 않도록 처리하는 미러 박스 */
+    /* 텍스트 잘림 방지용 인쇄/PDF 미러 DIV */
     .print-mirror {
       display: none;
-    }
-
-    /* html2pdf 캡처용 복제 컨테이너 스타일 (화면 잘림 및 빈 화면 방지) */
-    .pdf-capture-wrapper {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 718px;
-      background: #ffffff;
-      z-index: 9990;
-      pointer-events: none;
-    }
-
-    .page-container.pdf-exporting {
-      position: relative !important;
-      left: 0 !important;
-      top: 0 !important;
-      width: 718px !important;
-      max-width: 718px !important;
-      min-height: auto !important;
-      box-shadow: none !important;
-      border-radius: 0 !important;
-      padding: 8px 10px !important;
-      margin: 0 !important;
-      background: #ffffff !important;
-      box-sizing: border-box !important;
-    }
-
-    .page-container.pdf-exporting .btn-del-photo,
-    .page-container.pdf-exporting .btn-add-photo,
-    .page-container.pdf-exporting .no-print-input {
-      display: none !important;
-    }
-
-    .page-container.pdf-exporting .print-mirror {
-      display: block !important;
       white-space: pre-wrap;
       word-break: break-word;
       overflow-wrap: break-word;
-    }
-
-    .page-container.pdf-exporting .print-mirror.info-mirror {
-      font-size: 13px;
+      font-size: 12px;
       line-height: 1.5;
       color: var(--text-main);
-      min-height: 22px;
-      padding: 2px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 7px 9px;
+      min-height: 214px;
+      background: #ffffff;
+    }
+
+    .footer-box .print-mirror {
+      min-height: 36px;
+      padding: 5px 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 4px;
+      border-radius: 4px;
+    }
+
+    .caption-mirror {
+      display: none;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #334155;
+      padding: 1px 0;
+      word-break: break-word;
+    }
+
+    /* PDF 캡처 및 인쇄 시 폼 컨트롤 숨기고 일반 텍스트 미러만 표시 */
+    .pdf-exporting .work-textarea,
+    .pdf-exporting .footer-textarea,
+    .pdf-exporting .photo-caption-input,
+    .pdf-exporting .btn-del-photo,
+    .pdf-exporting .btn-add-photo,
+    .pdf-exporting .info-table input,
+    .pdf-exporting .day-select-wrap select {
+      display: none !important;
+    }
+
+    .pdf-exporting .print-mirror,
+    .pdf-exporting .caption-mirror,
+    .pdf-exporting .field-mirror,
+    .pdf-exporting .day-mirror {
       display: block !important;
     }
 
-    .page-container.pdf-exporting .day-select-mirror {
-      display: inline-block !important;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #1e293b;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 2px 8px;
-      line-height: 1.4;
-    }
-
-    .page-container.pdf-exporting .print-mirror.caption-mirror {
-      width: 100%;
-      font-size: 11.5px;
-      line-height: 1.4;
-      color: var(--text-main);
-      border-bottom: 1px solid #e2e8f0;
-      padding: 3px 0;
-    }
-
-    .page-container.pdf-exporting .print-mirror.work-mirror {
-      width: 100%;
-      min-height: 172px;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      padding: 6px 8px;
-      font-size: 11.5px;
-      line-height: 1.42;
-      color: var(--text-main);
-    }
-
-    .page-container.pdf-exporting .print-mirror.footer-mirror {
-      width: 100%;
-      min-height: 30px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 4px 8px;
-      font-size: 11.5px;
-      line-height: 1.4;
-      margin-top: 3px;
-      color: var(--text-main);
-    }
-
-    .page-container.pdf-exporting .session-box {
-      margin-bottom: 7px !important;
-    }
-
-    .page-container.pdf-exporting .session-header {
-      padding: 5px 10px !important;
-      font-size: 13px !important;
-    }
-
-    .page-container.pdf-exporting .session-body {
-      display: grid !important;
-      grid-template-columns: 1fr 1.15fr !important;
-      gap: 9px !important;
-      padding: 6px 9px !important;
-    }
-
-    .page-container.pdf-exporting .photo-dropzone {
-      border: 1px solid var(--border);
-      height: 66px !important;
-    }
-
-    .page-container.pdf-exporting .photo-grid {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 4px !important;
-    }
-
-    .page-container.pdf-exporting .print-mirror.footer-mirror {
-      width: 100%;
-      min-height: 36px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 5px 8px;
-      font-size: 12px;
-      line-height: 1.45;
-      margin-top: 3px;
-      color: var(--text-main);
-    }
-
-    .page-container.pdf-exporting .session-body {
-      display: grid !important;
-      grid-template-columns: 1fr 1.15fr !important;
-      gap: 10px !important;
-      padding: 8px 10px !important;
-    }
-
-    .page-container.pdf-exporting .photo-dropzone {
-      border: 1px solid var(--border);
-      height: 74px !important;
-    }
-
-    .page-container.pdf-exporting .photo-grid {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 6px !important;
+    /* 브라우저 인쇄 시에도 1페이지 바닥글 위치 유지 */
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
     }
 
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 10mm;
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
-
-      .toolbar, .btn-del-photo, .btn-add-photo, .modal-overlay {
+      .toolbar,
+      .modal-overlay {
         display: none !important;
       }
-
-      .page-break-before-pm {
-        page-break-before: always !important;
-        break-before: page !important;
-      }
-
       .page-container {
-        width: 100%;
-        min-height: auto;
-        box-shadow: none;
-        padding: 0;
-        margin: 0;
+        width: 100% !important;
+        height: 252mm !important;
+        min-height: 252mm !important;
+        max-height: 252mm !important;
+        padding: 4mm 6mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
-
-      /* 인쇄 시에는 textarea/input 대신 줄바꿈이 완벽히 보존되는 div 미러 박스를 노출 */
-      .no-print-input {
+      .page-main-content {
+        flex: 1 !important;
+      }
+      .doc-footer {
+        margin-top: auto !important;
+      }
+      .work-textarea,
+      .footer-textarea,
+      .photo-caption-input,
+      .btn-del-photo,
+      .btn-add-photo,
+      .info-table input,
+      .day-select-wrap select {
         display: none !important;
       }
-
-      .print-mirror {
+      .print-mirror,
+      .caption-mirror,
+      .field-mirror,
+      .day-mirror {
         display: block !important;
-        white-space: pre-wrap;
-        word-break: break-word;
-        overflow-wrap: break-word;
       }
-
-      .print-mirror.info-mirror {
-        font-size: 13px;
-        line-height: 1.45;
-        color: var(--text-main);
-        min-height: 20px;
-      }
-
-      .print-mirror.caption-mirror {
-        width: 100%;
-        font-size: 11.5px;
-        line-height: 1.4;
-        color: var(--text-main);
-        border-bottom: 1px solid #e2e8f0;
-        padding: 3px 0;
-      }
-
-      .print-mirror.work-mirror {
-        width: 100%;
-        min-height: 76px;
-        border: 1px solid #cbd5e1;
-        border-radius: 5px;
-        padding: 7px 9px;
-        font-size: 12.5px;
-        line-height: 1.48;
-        color: var(--text-main);
-      }
-
-      .print-mirror.footer-mirror {
-        width: 100%;
-        min-height: 36px;
-        border: 1px solid #cbd5e1;
-        border-radius: 4px;
-        padding: 5px 8px;
-        font-size: 12px;
-        line-height: 1.45;
-        margin-top: 3px;
-        color: var(--text-main);
-      }
-
       .photo-dropzone {
-        border: 1px solid var(--border);
+        height: 68px !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .print-mirror {
+        min-height: 196px !important;
       }
     }
 
-    @media (max-width: 640px) {
-      .page-container:not(.pdf-exporting) {
+    /* 모달 공통 스타일 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 840px;
+      height: 92vh;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-header {
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-download-now {
+      background-color: #16a34a;
+      color: #ffffff;
+      padding: 7px 14px;
+      font-size: 13px;
+    }
+
+    .btn-download-now:hover {
+      background-color: #15803d;
+    }
+
+    .btn-close-modal {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .btn-close-modal:hover {
+      background-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      background: #334155;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .preview-page-wrapper {
+      background: #ffffff;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      padding: 14px;
+      border-radius: 2px;
+      max-width: 100%;
+    }
+
+    .preview-page-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 6px;
+      text-align: right;
+    }
+
+    .preview-page-img {
+      display: block;
+      width: 100%;
+      max-width: 680px;
+      height: auto;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* 알림/확인 대화상자 */
+    .dialog-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .dialog-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .dialog-message {
+      font-size: 13.5px;
+      color: var(--text-main);
+      white-space: pre-line;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+
+    .dialog-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .page-container {
         width: 100%;
-        padding: 16px;
+        padding: 14px;
       }
-      .page-container:not(.pdf-exporting) .photo-grid {
+      .session-body {
         grid-template-columns: 1fr;
       }
     }
@@ -868,7 +739,7 @@
 </head>
 <body>
 
-  <!-- 상단 조작부 (PDF 저장 시 자동 숨김) -->
+  <!-- 상단 컨트롤 바 -->
   <div class="toolbar">
     <div class="status-badge">
       <span class="status-dot"></span>
@@ -876,203 +747,310 @@
     </div>
     <div class="btn-group">
       <button type="button" class="btn-reset" onclick="confirmResetForm()">내용 전체 초기화</button>
-      <button type="button" class="btn-pdf" id="pdfDownloadBtn" onclick="openPdfPreview()">PDF 미리보기 / 다운로드</button>
-    </div>
-  </div>
-
-  <!-- 커스텀 알림/확인 모달 -->
-  <div class="modal-overlay" id="customModal">
-    <div class="modal-box">
-      <div class="modal-title" id="modalTitle">알림</div>
-      <div class="modal-message" id="modalMessage"></div>
-      <div class="modal-actions" id="modalActions"></div>
-    </div>
-  </div>
-
-  <!-- PDF 미리보기 모달 -->
-  <div class="modal-overlay" id="pdfPreviewModal">
-    <div class="pdf-preview-box">
-      <div class="pdf-preview-header">
-        <div class="pdf-preview-title" id="pdfPreviewFileName">PDF 미리보기</div>
-        <div class="pdf-preview-actions">
-          <button type="button" class="btn-preview-download" onclick="downloadGeneratedPdf()">PDF 다운로드</button>
-          <button type="button" class="btn-preview-close" onclick="closePdfPreview()">닫기</button>
-        </div>
-      </div>
-      <div class="pdf-preview-body" id="pdfPreviewContainer"></div>
+      <button type="button" class="btn-pdf" id="pdfBtn" onclick="openPdfPreview()">PDF 미리보기 / 다운로드</button>
     </div>
   </div>
 
   <!-- A4 작업일지 본문 -->
   <div class="page-container" id="reportArea">
-    <div class="doc-header">
-      <div>
-        <div class="doc-title">일 일 작 업 일 지</div>
-        <div class="doc-subtitle">오전 · 오후 공정별 작업 기록 및 현장 사진 보고서</div>
+    <div class="page-main-content" id="mainContentArea">
+      <div class="doc-header">
+        <div>
+          <div class="doc-title">일 일 작 업 일 지</div>
+          <div class="doc-subtitle">오전 · 오후 공정별 작업 기록 및 현장 사진 보고서</div>
+        </div>
+        <div class="day-select-wrap">
+          <strong>작성일차:</strong>
+          <select id="daySelect">
+            <option value="1일차">1일차</option>
+            <option value="2일차">2일차</option>
+            <option value="3일차">3일차</option>
+            <option value="4일차">4일차</option>
+            <option value="기타">기타</option>
+          </select>
+          <span id="daySelectMirror" class="day-mirror">1일차</span>
+        </div>
       </div>
-      <div style="text-align: right; font-size: 12px; color: #475569; display: flex; align-items: center; gap: 6px;">
-        <strong>작성일차:</strong>
-        <select id="daySelect" class="no-print-input" style="border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 8px; font-size: 12px; line-height: 1.4;">
-          <option value="1일차">1일차</option>
-          <option value="2일차">2일차</option>
-          <option value="3일차">3일차</option>
-          <option value="4일차">4일차</option>
-          <option value="기타">기타</option>
-        </select>
-        <span id="daySelectMirror" class="print-mirror day-select-mirror"></span>
+
+      <!-- 기본 정보 테이블 -->
+      <table class="info-table">
+        <tr>
+          <th>작성일자</th>
+          <td>
+            <input type="date" id="workDate">
+            <div id="workDateMirror" class="field-mirror"></div>
+          </td>
+          <th>팀 명</th>
+          <td>
+            <input type="text" id="teamName" placeholder="예: 1팀 (소형전기차 제작팀)">
+            <div id="teamNameMirror" class="field-mirror"></div>
+          </td>
+        </tr>
+        <tr>
+          <th>팀 장</th>
+          <td>
+            <input type="text" id="teamLeader" placeholder="팀장 성명 입력">
+            <div id="teamLeaderMirror" class="field-mirror"></div>
+          </td>
+          <th>팀 원</th>
+          <td>
+            <input type="text" id="teamMembers" placeholder="참여 팀원 성명 입력 (쉼표로 구분)">
+            <div id="teamMembersMirror" class="field-mirror"></div>
+          </td>
+        </tr>
+      </table>
+
+      <!-- 1. 오전 작업 섹션 -->
+      <div class="session-box" id="amSectionBox">
+        <div class="session-header">
+          <span>1. 오전 작업 기록 (AM)</span>
+        </div>
+        <div class="session-body">
+          <div class="photo-area">
+            <div class="field-label">
+              <span>오전 작업 사진 <span class="req-badge">*2장 이상 필수</span></span>
+              <button type="button" class="btn-add-photo" onclick="addPhotoSlot('am')">+ 사진 칸 추가</button>
+            </div>
+            <div class="photo-grid" id="amPhotoGrid"></div>
+          </div>
+
+          <div class="text-area-wrap">
+            <div class="field-label">
+              <span>오전 작업 내용 및 점검 사항 <span class="req-badge">*필수 작성</span></span>
+            </div>
+            <textarea id="amContent" class="work-textarea auto-expand" placeholder="• 진행한 주요 공정 내용:&#10;&#10;• 부품 체결 및 안전 점검 결과:&#10;&#10;• 특이사항 및 문제 해결 내용:"></textarea>
+            <div id="amContentMirror" class="print-mirror"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 오후 작업 섹션 -->
+      <div class="session-box" id="pmSectionBox">
+        <div class="session-header pm">
+          <span>2. 오후 작업 기록 (PM)</span>
+        </div>
+        <div class="session-body">
+          <div class="photo-area">
+            <div class="field-label">
+              <span>오후 작업 사진 <span class="req-badge">*2장 이상 필수</span></span>
+              <button type="button" class="btn-add-photo" onclick="addPhotoSlot('pm')">+ 사진 칸 추가</button>
+            </div>
+            <div class="photo-grid" id="pmPhotoGrid"></div>
+          </div>
+
+          <div class="text-area-wrap">
+            <div class="field-label">
+              <span>오후 작업 내용 및 점검 사항 <span class="req-badge">*필수 작성</span></span>
+            </div>
+            <textarea id="pmContent" class="work-textarea auto-expand" placeholder="• 진행한 주요 공정 내용:&#10;&#10;• 부품 체결 및 안전 점검 결과:&#10;&#10;• 다음 작업 준비 및 보완 사항:"></textarea>
+            <div id="pmContentMirror" class="print-mirror"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 종합 안전 점검 -->
+      <div class="footer-box">
+        <div class="field-label" style="margin-bottom: 2px;">
+          <span>종합 안전 점검 및 멘토/강사 피드백</span>
+          <span style="font-weight: 400; color: #64748b; font-size: 11px;">작업장 정리정돈 · 공구 반납 · 전원 차단 확인 완료</span>
+        </div>
+        <textarea id="overallNotes" class="footer-textarea auto-expand" placeholder="금일 전체 작업에 대한 종합 의견이나 안전 주의사항을 기록하세요."></textarea>
+        <div id="overallNotesMirror" class="print-mirror"></div>
       </div>
     </div>
 
-    <!-- 기본 정보 입력표 -->
-    <table class="info-table">
-      <tr>
-        <th>작성일자</th>
-        <td>
-          <input type="date" id="workDate" class="no-print-input">
-          <div id="workDateMirror" class="print-mirror info-mirror"></div>
-        </td>
-        <th>팀 명</th>
-        <td>
-          <textarea id="teamName" class="info-auto-textarea auto-expand no-print-input" rows="1" placeholder="예: 1팀 (소형전기차 제작팀)"></textarea>
-          <div id="teamNameMirror" class="print-mirror info-mirror"></div>
-        </td>
-      </tr>
-      <tr>
-        <th>팀 장</th>
-        <td>
-          <textarea id="teamLeader" class="info-auto-textarea auto-expand no-print-input" rows="1" placeholder="팀장 성명 입력"></textarea>
-          <div id="teamLeaderMirror" class="print-mirror info-mirror"></div>
-        </td>
-        <th>팀 원</th>
-        <td>
-          <textarea id="teamMembers" class="info-auto-textarea auto-expand no-print-input" rows="1" placeholder="참여 팀원 성명 입력 (쉼표로 구분)"></textarea>
-          <div id="teamMembersMirror" class="print-mirror info-mirror"></div>
-        </td>
-      </tr>
-    </table>
-
-    <!-- 오전 작업 섹션 -->
-    <div class="session-box" id="amSectionBox">
-      <div class="session-header">
-        <span>1. 오전 작업 기록 (AM)</span>
-      </div>
-      <div class="session-body">
-        <div class="photo-area">
-          <div class="field-label">
-            <span>오전 작업 사진 <span class="req-badge">*2장 이상 필수 첨부</span></span>
-            <button type="button" class="btn-add-photo" onclick="addPhotoSlot('am')">+ 사진 칸 추가</button>
-          </div>
-          <div class="photo-grid" id="amPhotoGrid"></div>
-        </div>
-
-        <div class="text-area-wrap">
-          <div class="field-label">
-            <span>오전 작업 내용 및 점검 사항 <span class="req-badge">*필수 작성</span></span>
-          </div>
-          <textarea id="amContent" class="work-textarea auto-expand no-print-input" placeholder="• 진행한 주요 공정 내용:&#10;&#10;• 부품 체결 및 안전 점검 결과:&#10;&#10;• 특이사항 및 문제 해결 내용:"></textarea>
-          <div id="amContentMirror" class="print-mirror work-mirror"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 오후 작업 섹션 (분량이 많으면 자동으로 다음 페이지로 분리) -->
-    <div class="session-box" id="pmSectionBox">
-      <div class="session-header pm">
-        <span>2. 오후 작업 기록 (PM)</span>
-      </div>
-      <div class="session-body">
-        <div class="photo-area">
-          <div class="field-label">
-            <span>오후 작업 사진 <span class="req-badge">*2장 이상 필수 첨부</span></span>
-            <button type="button" class="btn-add-photo" onclick="addPhotoSlot('pm')">+ 사진 칸 추가</button>
-          </div>
-          <div class="photo-grid" id="pmPhotoGrid"></div>
-        </div>
-
-        <div class="text-area-wrap">
-          <div class="field-label">
-            <span>오후 작업 내용 및 점검 사항 <span class="req-badge">*필수 작성</span></span>
-          </div>
-          <textarea id="pmContent" class="work-textarea auto-expand no-print-input" placeholder="• 진행한 주요 공정 내용:&#10;&#10;• 부품 체결 및 안전 점검 결과:&#10;&#10;• 다음 작업 준비 및 보완 사항:"></textarea>
-          <div id="pmContentMirror" class="print-mirror work-mirror"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 하단 종합 특이사항 및 안전 확인 -->
-    <div class="footer-box">
-      <div class="field-label" style="margin-bottom: 2px;">
-        <span>종합 안전 점검 및 멘토/강사 피드백</span>
-        <span style="font-weight: 400; color: #64748b; font-size: 11.5px;">작업장 정리정돈 · 공구 반납 · 전원 차단 확인 완료</span>
-      </div>
-      <textarea id="overallNotes" class="footer-textarea auto-expand no-print-input" placeholder="금일 전체 작업에 대한 종합 의견이나 안전 주의사항을 기록하세요."></textarea>
-      <div id="overallNotesMirror" class="print-mirror footer-mirror"></div>
-    </div>
-
-    <!-- 페이지 최하단 사업명 및 수업명 레이블 -->
-    <div class="program-footer-labels">
+    <!-- 하단 바닥글 사업 레이블 -->
+    <footer class="doc-footer">
       <span class="program-badge">2026년 창원형 교육발전특구사업</span>
-      <span class="program-badge univ">경남대학교 소형전기자동차 제작수업</span>
+      <span class="program-badge">경남대학교 소형전기자동차 제작수업</span>
+    </footer>
+  </div>
+
+  <!-- PDF 미리보기 모달 -->
+  <div class="modal-overlay" id="pdfPreviewModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="previewFileName">PDF 미리보기</div>
+        <div class="modal-actions">
+          <button type="button" class="btn-download-now" id="downloadPdfBtn" onclick="downloadCurrentPdf()">PDF 다운로드</button>
+          <button type="button" class="btn-close-modal" onclick="closePdfPreview()">닫기</button>
+        </div>
+      </div>
+      <div class="modal-body" id="previewPagesContainer"></div>
+    </div>
+  </div>
+
+  <!-- 알림/확인 모달 -->
+  <div class="modal-overlay" id="customDialogModal">
+    <div class="dialog-box">
+      <div class="dialog-title" id="dialogTitle">안내</div>
+      <div class="dialog-message" id="dialogMessage"></div>
+      <div class="dialog-buttons" id="dialogButtons"></div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'daily_work_log_v2';
+    const STORAGE_KEY = 'daily_work_log_v4';
     const textFields = [
       'daySelect', 'workDate', 'teamName', 'teamLeader', 'teamMembers',
       'amContent', 'pmContent', 'overallNotes'
     ];
 
-    // 인쇄용 미러 요소 매핑 목록
-    const mirrorFields = [
-      'daySelect', 'workDate', 'teamName', 'teamLeader', 'teamMembers',
-      'amContent', 'pmContent', 'overallNotes'
-    ];
-
-    // 오전/오후별 다중 사진 슬롯 배열 (기본 2칸씩 구성)
     let photoLists = {
-      am: [
-        { src: '', caption: '' },
-        { src: '', caption: '' }
-      ],
-      pm: [
-        { src: '', caption: '' },
-        { src: '', caption: '' }
-      ]
+      am: [{ src: '', caption: '' }, { src: '', caption: '' }],
+      pm: [{ src: '', caption: '' }, { src: '', caption: '' }]
     };
 
-    // 텍스트 입력량에 맞춰 높이 자동 조절 및 인쇄용 미러 동기화
+    let generatedPageImages = [];
+    let currentPdfFileName = '작업일지.pdf';
+    let lastConfirmedWorkDate = '';
+    let lastConfirmedDay = '1일차';
+
+    function showNoticeDialog(title, message) {
+      const modal = document.getElementById('customDialogModal');
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogMessage').textContent = message;
+      const btnContainer = document.getElementById('dialogButtons');
+      btnContainer.innerHTML = '';
+
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'btn-pdf';
+      okBtn.textContent = '확인';
+      okBtn.onclick = () => modal.classList.remove('open');
+
+      btnContainer.appendChild(okBtn);
+      modal.classList.add('open');
+    }
+
+    function showConfirmDialog(title, message, onConfirm) {
+      const modal = document.getElementById('customDialogModal');
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogMessage').textContent = message;
+      const btnContainer = document.getElementById('dialogButtons');
+      btnContainer.innerHTML = '';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'btn-del-photo';
+      cancelBtn.style.padding = '8px 14px';
+      cancelBtn.style.fontSize = '13px';
+      cancelBtn.textContent = '취소';
+      cancelBtn.onclick = () => modal.classList.remove('open');
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.type = 'button';
+      confirmBtn.className = 'btn-reset';
+      confirmBtn.textContent = '초기화 실행';
+      confirmBtn.onclick = () => {
+        modal.classList.remove('open');
+        onConfirm();
+      };
+
+      btnContainer.appendChild(cancelBtn);
+      btnContainer.appendChild(confirmBtn);
+      modal.classList.add('open');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      renderPhotoGrid('am');
+      renderPhotoGrid('pm');
+      syncAllMirrorsAndHeights();
+
+      const workDateEl = document.getElementById('workDate');
+      const daySelectEl = document.getElementById('daySelect');
+      lastConfirmedWorkDate = workDateEl ? workDateEl.value : '';
+      lastConfirmedDay = daySelectEl ? daySelectEl.value : '1일차';
+
+      if (workDateEl) {
+        const handleDateSelectionChange = () => {
+          const newDate = workDateEl.value;
+          if (!newDate) return;
+          if (newDate !== lastConfirmedWorkDate) {
+            lastConfirmedWorkDate = newDate;
+            executeResetForm(newDate, '1일차');
+            saveData();
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.textContent = `작성일자 변경 (${newDate}) — 내용 전체 초기화됨`;
+            statusEl.style.color = '#16a34a';
+          }
+        };
+
+        workDateEl.addEventListener('input', handleDateSelectionChange);
+        workDateEl.addEventListener('change', handleDateSelectionChange);
+        workDateEl.addEventListener('blur', handleDateSelectionChange);
+      }
+
+      if (daySelectEl) {
+        const handleDaySelectionChange = () => {
+          const newDay = daySelectEl.value;
+          if (!newDay) return;
+          if (newDay !== lastConfirmedDay) {
+            lastConfirmedDay = newDay;
+            const currentDate = workDateEl ? workDateEl.value : getTodayString();
+            executeResetForm(currentDate, newDay);
+            saveData();
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.textContent = `작성일차 변경 (${newDay}) — 내용 전체 초기화됨`;
+            statusEl.style.color = '#16a34a';
+          }
+        };
+
+        daySelectEl.addEventListener('change', handleDaySelectionChange);
+      }
+
+      textFields.forEach(id => {
+        if (id === 'workDate' || id === 'daySelect') return;
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', () => {
+            if (el.classList.contains('auto-expand')) {
+              autoResizeTextarea(el);
+            }
+            syncAllMirrors();
+            saveData();
+          });
+          el.addEventListener('change', () => {
+            syncAllMirrors();
+            saveData();
+          });
+        }
+      });
+
+      window.addEventListener('beforeprint', syncAllMirrors);
+    });
+
     function autoResizeTextarea(el) {
       if (!el) return;
       el.style.height = 'auto';
       el.style.height = el.scrollHeight + 'px';
     }
 
-    function syncAllMirrorsAndHeights() {
-      document.querySelectorAll('.auto-expand').forEach(el => {
-        autoResizeTextarea(el);
-      });
-
-      mirrorFields.forEach(id => {
-        const inputEl = document.getElementById(id);
-        const mirrorEl = document.getElementById(`${id}Mirror`);
-        if (inputEl && mirrorEl) {
-          mirrorEl.textContent = inputEl.value;
-        }
-      });
-
-      ['am', 'pm'].forEach(period => {
-        photoLists[period].forEach((item, idx) => {
-          const capInput = document.getElementById(`${period}Caption_${idx}`);
-          const capMirror = document.getElementById(`${period}CaptionMirror_${idx}`);
-          if (capInput && capMirror) {
-            capMirror.textContent = capInput.value;
-          }
-        });
-      });
+    function syncAllMirrors() {
+      document.getElementById('daySelectMirror').textContent = document.getElementById('daySelect').value;
+      document.getElementById('workDateMirror').textContent = document.getElementById('workDate').value;
+      document.getElementById('teamNameMirror').textContent = document.getElementById('teamName').value;
+      document.getElementById('teamLeaderMirror').textContent = document.getElementById('teamLeader').value;
+      document.getElementById('teamMembersMirror').textContent = document.getElementById('teamMembers').value;
+      document.getElementById('amContentMirror').textContent = document.getElementById('amContent').value;
+      document.getElementById('pmContentMirror').textContent = document.getElementById('pmContent').value;
+      document.getElementById('overallNotesMirror').textContent = document.getElementById('overallNotes').value;
     }
 
-    // 사진 그리드 동적 렌더링
+    function syncAllMirrorsAndHeights() {
+      document.querySelectorAll('textarea.auto-expand').forEach(autoResizeTextarea);
+      syncAllMirrors();
+    }
+
+    function getTodayString() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
     function renderPhotoGrid(period) {
       const grid = document.getElementById(`${period}PhotoGrid`);
       grid.innerHTML = '';
@@ -1088,14 +1066,12 @@
 
         const placeholder = document.createElement('div');
         placeholder.className = 'photo-placeholder';
-        placeholder.id = `${period}Placeholder_${idx}`;
         placeholder.style.display = item.src ? 'none' : 'block';
-        placeholder.innerHTML = `<strong>+ 사진 ${idx + 1} 첨부 ${idx < 2 ? '(필수)' : ''}</strong><span>클릭하여 이미지 선택</span>`;
+        placeholder.innerHTML = `<strong>+ 사진 ${idx + 1} 첨부</strong><span>클릭하여 이미지 선택</span>`;
 
         const img = document.createElement('img');
         img.className = 'photo-preview';
-        img.id = `${period}Preview_${idx}`;
-        img.alt = `${period === 'am' ? '오전' : '오후'} 작업 사진 ${idx + 1}`;
+        img.alt = `${period.toUpperCase()} 사진 ${idx + 1}`;
         if (item.src) {
           img.src = item.src;
           img.style.display = 'block';
@@ -1106,107 +1082,102 @@
 
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
-        fileInput.id = `${period}FileInput_${idx}`;
         fileInput.accept = 'image/*';
+        fileInput.id = `${period}FileInput_${idx}`;
         fileInput.style.display = 'none';
         fileInput.onchange = (e) => handleImageUpload(e, period, idx);
 
         const actions = document.createElement('div');
         actions.className = 'photo-actions';
 
-        const capTextarea = document.createElement('textarea');
-        capTextarea.id = `${period}Caption_${idx}`;
-        capTextarea.className = 'photo-caption-textarea auto-expand no-print-input';
-        capTextarea.rows = 1;
-        capTextarea.placeholder = `사진 ${idx + 1} 설명 입력`;
-        capTextarea.value = item.caption || '';
-        capTextarea.addEventListener('input', () => {
-          photoLists[period][idx].caption = capTextarea.value;
-          autoResizeTextarea(capTextarea);
-          const mirror = document.getElementById(`${period}CaptionMirror_${idx}`);
-          if (mirror) mirror.textContent = capTextarea.value;
+        const captionInput = document.createElement('input');
+        captionInput.type = 'text';
+        captionInput.className = 'photo-caption-input';
+        captionInput.placeholder = `사진 ${idx + 1} 설명 입력`;
+        captionInput.value = item.caption || '';
+        captionInput.oninput = (e) => {
+          photoLists[period][idx].caption = e.target.value;
+          captionMirror.textContent = e.target.value || `사진 ${idx + 1}`;
           saveData();
-        });
+        };
 
-        const capMirror = document.createElement('div');
-        capMirror.id = `${period}CaptionMirror_${idx}`;
-        capMirror.className = 'print-mirror caption-mirror';
-        capMirror.textContent = item.caption || '';
+        const captionMirror = document.createElement('div');
+        captionMirror.className = 'caption-mirror';
+        captionMirror.textContent = item.caption || `사진 ${idx + 1}`;
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn-del-photo';
-        delBtn.textContent = idx >= 2 && !item.src ? '칸 삭제' : '삭제';
-        delBtn.onclick = () => removePhotoSlotOrImage(period, idx);
+        delBtn.textContent = photoLists[period].length > 2 ? '칸 삭제' : '비우기';
+        delBtn.onclick = () => removePhotoSlot(period, idx);
 
-        actions.appendChild(capTextarea);
-        actions.appendChild(capMirror);
+        actions.appendChild(captionInput);
+        actions.appendChild(captionMirror);
         actions.appendChild(delBtn);
 
         card.appendChild(dropzone);
         card.appendChild(fileInput);
         card.appendChild(actions);
         grid.appendChild(card);
-
-        autoResizeTextarea(capTextarea);
       });
     }
 
-    // 사진 칸 추가
     function addPhotoSlot(period) {
       photoLists[period].push({ src: '', caption: '' });
       renderPhotoGrid(period);
       saveData();
     }
 
-    // 사진 지우기 또는 3번째 이후 빈 칸 삭제
-    function removePhotoSlotOrImage(period, idx) {
-      if (photoLists[period][idx].src) {
-        photoLists[period][idx].src = '';
-        renderPhotoGrid(period);
-        saveData();
-      } else if (photoLists[period].length > 2) {
+    function removePhotoSlot(period, idx) {
+      if (photoLists[period].length > 2) {
         photoLists[period].splice(idx, 1);
-        renderPhotoGrid(period);
-        saveData();
+      } else {
+        photoLists[period][idx] = { src: '', caption: '' };
       }
+      renderPhotoGrid(period);
+      saveData();
     }
 
-    // 페이지 로드 시 저장된 데이터 복원
-    window.addEventListener('DOMContentLoaded', () => {
-      loadSavedData();
-      renderPhotoGrid('am');
-      renderPhotoGrid('pm');
-      syncAllMirrorsAndHeights();
+    function handleImageUpload(event, period, idx) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-      // 모든 텍스트 필드에 자동저장 및 높이 자동 조절 바인딩
-      textFields.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.addEventListener('input', () => {
-            if (el.classList.contains('auto-expand')) {
-              autoResizeTextarea(el);
-            }
-            const mirrorEl = document.getElementById(`${id}Mirror`);
-            if (mirrorEl) {
-              mirrorEl.textContent = el.value;
-            }
-            saveData();
-          });
-          el.addEventListener('change', saveData);
-        }
-      });
-    });
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 900;
+          const MAX_HEIGHT = 700;
+          let width = img.width;
+          let height = img.height;
 
-    // 창 크기 변경 시에도 줄바꿈 높이가 잘리지 않도록 재계산
-    window.addEventListener('resize', syncAllMirrorsAndHeights);
-    window.addEventListener('beforeprint', () => {
-      syncAllMirrorsAndHeights();
-    });
-    window.addEventListener('afterprint', () => {
-      document.getElementById('pmSectionBox').classList.remove('page-break-before-pm');
-    });
-    // 로컬 스토리지에 자동저장
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          photoLists[period][idx].src = canvas.toDataURL('image/jpeg', 0.78);
+          renderPhotoGrid(period);
+          saveData();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function saveData() {
       const data = {
         photoLists: photoLists,
@@ -1230,7 +1201,6 @@
       }
     }
 
-    // 저장된 데이터 불러오기
     function loadSavedData() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -1242,9 +1212,7 @@
         const data = JSON.parse(raw);
         textFields.forEach(id => {
           const el = document.getElementById(id);
-          if (el && data[id] !== undefined) {
-            el.value = data[id];
-          }
+          if (el && data[id] !== undefined) el.value = data[id];
         });
 
         if (!document.getElementById('workDate').value) {
@@ -1252,114 +1220,38 @@
         }
 
         if (data.photoLists) {
-          if (Array.isArray(data.photoLists.am) && data.photoLists.am.length >= 2) {
-            photoLists.am = data.photoLists.am;
-          }
-          if (Array.isArray(data.photoLists.pm) && data.photoLists.pm.length >= 2) {
-            photoLists.pm = data.photoLists.pm;
-          }
+          photoLists = data.photoLists;
         }
 
         if (data.savedAt) {
           document.getElementById('saveStatus').textContent = `이전 데이터 복원됨 (${data.savedAt} 저장)`;
         }
       } catch (e) {
-        console.error('데이터 복원 실패:', e);
+        console.error('데이터 복원 오류:', e);
       }
     }
 
-    // 이미지 업로드 및 브라우저 저장 용량 최적화를 위한 자동 리사이징(압축)
-    function handleImageUpload(event, period, idx) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 900;
-          const MAX_HEIGHT = 720;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > MAX_WIDTH) {
-              height *= MAX_WIDTH / width;
-              width = MAX_WIDTH;
-            }
-          } else {
-            if (height > MAX_HEIGHT) {
-              width *= MAX_HEIGHT / height;
-              height = MAX_HEIGHT;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // JPEG 0.74 품질로 압축하여 다중 사진도 localStorage에 안정적으로 영구 보관
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.74);
-          photoLists[period][idx].src = compressedDataUrl;
-          renderPhotoGrid(period);
-          saveData();
-        };
-        img.src = e.target.result;
+    async function captureNodeToDataUrl(node) {
+      const canvas = await html2canvas(node, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        x: 0,
+        y: 0,
+        scrollX: 0,
+        scrollY: 0,
+        width: 718,
+        windowWidth: 1024
+      });
+      return {
+        dataUrl: canvas.toDataURL('image/jpeg', 0.95),
+        width: canvas.width,
+        height: canvas.height
       };
-      reader.readAsDataURL(file);
     }
 
-    // 커스텀 알림/확인 모달 표시
-    function showModal({ title, message, isConfirm = false, isDanger = false, onConfirm = null }) {
-      const modal = document.getElementById('customModal');
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalMessage').textContent = message;
-
-      const actionsEl = document.getElementById('modalActions');
-      actionsEl.innerHTML = '';
-
-      if (isConfirm) {
-        const cancelBtn = document.createElement('button');
-        cancelBtn.type = 'button';
-        cancelBtn.className = 'btn-modal-cancel';
-        cancelBtn.textContent = '취소';
-        cancelBtn.onclick = () => modal.classList.remove('active');
-        actionsEl.appendChild(cancelBtn);
-      }
-
-      const confirmBtn = document.createElement('button');
-      confirmBtn.type = 'button';
-      confirmBtn.className = isDanger ? 'btn-modal-danger' : 'btn-modal-confirm';
-      confirmBtn.textContent = isConfirm ? '확인' : '닫기';
-      confirmBtn.onclick = () => {
-        modal.classList.remove('active');
-        if (onConfirm) onConfirm();
-      };
-      actionsEl.appendChild(confirmBtn);
-
-      modal.classList.add('active');
-    }
-
-    // 오늘 날짜 문자열 반환 (YYYY-MM-DD)
-    function getTodayString() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    let currentPdfBlobUrl = '';
-    let currentPdfBlob = null;
-    let currentPdfFileName = '';
-    let currentSafeTeamFolder = '';
-
-    // PDF 생성 후 미리보기 모달 열기
     async function openPdfPreview() {
-      syncAllMirrorsAndHeights();
-
       const teamName = document.getElementById('teamName').value.trim();
       const teamLeader = document.getElementById('teamLeader').value.trim();
       const teamMembers = document.getElementById('teamMembers').value.trim();
@@ -1371,284 +1263,162 @@
       if (!teamLeader) missingItems.push('팀장 이름');
       if (!teamMembers) missingItems.push('팀원 이름');
 
-      const amUploadedCount = photoLists.am.filter(p => Boolean(p.src)).length;
-      const pmUploadedCount = photoLists.pm.filter(p => Boolean(p.src)).length;
+      const amAttachedCount = photoLists.am.filter(p => p.src).length;
+      const pmAttachedCount = photoLists.pm.filter(p => p.src).length;
 
-      photoLists.am.forEach((p, idx) => {
-        const dz = document.getElementById(`amDropzone_${idx}`);
-        if (dz) dz.classList.toggle('missing', idx < 2 && !p.src);
+      photoLists.am.forEach((p, i) => {
+        const dz = document.getElementById(`amDropzone_${i}`);
+        if (dz) dz.classList.toggle('missing', !p.src && amAttachedCount < 2);
       });
-      if (amUploadedCount < 2) {
-        missingItems.push(`오전 작업 사진 (최소 2장 필수 / 현재 ${amUploadedCount}장)`);
-      }
-
+      if (amAttachedCount < 2) missingItems.push('오전 작업 사진 (최소 2장 필수)');
       if (!amContent) missingItems.push('오전 작업 내용');
 
-      photoLists.pm.forEach((p, idx) => {
-        const dz = document.getElementById(`pmDropzone_${idx}`);
-        if (dz) dz.classList.toggle('missing', idx < 2 && !p.src);
+      photoLists.pm.forEach((p, i) => {
+        const dz = document.getElementById(`pmDropzone_${i}`);
+        if (dz) dz.classList.toggle('missing', !p.src && pmAttachedCount < 2);
       });
-      if (pmUploadedCount < 2) {
-        missingItems.push(`오후 작업 사진 (최소 2장 필수 / 현재 ${pmUploadedCount}장)`);
-      }
-
+      if (pmAttachedCount < 2) missingItems.push('오후 작업 사진 (최소 2장 필수)');
       if (!pmContent) missingItems.push('오후 작업 내용');
 
       if (missingItems.length > 0) {
-        showModal({
-          title: '필수 항목 누락 안내',
-          message: 'PDF 미리보기 전에 다음 필수 항목을 작성(첨부)해 주세요:\n\n• ' + missingItems.join('\n• ')
-        });
+        showNoticeDialog(
+          '필수 항목 확인',
+          'PDF 미리보기 및 저장 전에 다음 필수 항목을 작성(첨부)해 주세요:\n\n• ' + missingItems.join('\n• ')
+        );
         return;
       }
 
-      const dateStr = document.getElementById('workDate').value || '작업일지';
-      const dayStr = document.getElementById('daySelect').value;
-      const safeTeamName = teamName.replace(/[\\/:*?"<>|]/g, '_');
-      currentSafeTeamFolder = safeTeamName || '미지정팀';
-      currentPdfFileName = `작업일지_${dateStr}_${dayStr}_${currentSafeTeamFolder}.pdf`;
+      const btn = document.getElementById('pdfBtn');
+      const originalBtnText = btn.textContent;
+      btn.textContent = '미리보기 생성 중...';
+      btn.disabled = true;
 
       const reportArea = document.getElementById('reportArea');
-      const downloadBtn = document.getElementById('pdfDownloadBtn');
-      const originalBtnText = downloadBtn.textContent;
+      const dateStr = document.getElementById('workDate').value || getTodayString();
+      const safeTeam = teamName.replace(/[\\/:*?"<>|]/g, '_');
+      const teamWithSuffix = safeTeam.endsWith('팀') ? safeTeam : `${safeTeam}팀`;
+      currentPdfFileName = `${dateStr}_${teamWithSuffix}.pdf`;
 
-      downloadBtn.disabled = true;
-      downloadBtn.textContent = '미리보기 생성 중...';
+      let wrapper = null;
 
-      // 스크롤 위치를 최상단으로 맞추고 렌더링 준비
-      const prevScrollX = window.scrollX;
-      const prevScrollY = window.scrollY;
-      window.scrollTo(0, 0);
+      try {
+        syncAllMirrors();
 
-      // 페이지별 독립 캡처 헬퍼 (오전 1페이지 / 오후 2페이지 분할 시 하단 잘림 완벽 방지)
-      async function captureSectionToPages(jsPdfDoc, buildCloneFn, isFirstDocumentPage, fitToSinglePage = false) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'pdf-capture-wrapper';
+        wrapper = document.createElement('div');
+        wrapper.style.position = 'fixed';
+        wrapper.style.left = '0';
+        wrapper.style.top = '0';
+        wrapper.style.width = '718px';
+        wrapper.style.background = '#ffffff';
+        wrapper.style.zIndex = '9998';
+        wrapper.style.pointerEvents = 'none';
 
         const clone = reportArea.cloneNode(true);
-        clone.removeAttribute('id');
         clone.classList.add('pdf-exporting');
 
-        const origSelect = reportArea.querySelector('#daySelect');
-        const cloneSelect = clone.querySelector('#daySelect');
-        if (origSelect && cloneSelect) {
-          cloneSelect.value = origSelect.value;
-        }
-
-        buildCloneFn(clone);
         wrapper.appendChild(clone);
         document.body.appendChild(wrapper);
 
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await new Promise(resolve => setTimeout(resolve, 120));
 
-        const sectionHeight = Math.ceil(clone.scrollHeight) + 8;
-        const canvas = await html2canvas(clone, {
-          scale: 2,
-          useCORS: true,
-          width: 718,
-          height: sectionHeight,
-          windowWidth: 718,
-          windowHeight: sectionHeight,
-          x: 0,
-          y: 0,
-          scrollX: 0,
-          scrollY: 0,
-          backgroundColor: '#ffffff'
+        const singlePage = await captureNodeToDataUrl(clone);
+        generatedPageImages = [singlePage];
+
+        const container = document.getElementById('previewPagesContainer');
+        container.innerHTML = '';
+
+        generatedPageImages.forEach((imgObj) => {
+          const pageWrap = document.createElement('div');
+          pageWrap.className = 'preview-page-wrapper';
+
+          const label = document.createElement('div');
+          label.className = 'preview-page-label';
+          label.textContent = 'A4 1페이지 전체 미리보기';
+
+          const imgEl = document.createElement('img');
+          imgEl.className = 'preview-page-img';
+          imgEl.src = imgObj.dataUrl;
+          imgEl.alt = 'A4 1페이지 미리보기';
+
+          pageWrap.appendChild(label);
+          pageWrap.appendChild(imgEl);
+          container.appendChild(pageWrap);
         });
 
-        document.body.removeChild(wrapper);
+        document.getElementById('previewFileName').textContent = `미리보기: ${currentPdfFileName}`;
+        document.getElementById('pdfPreviewModal').classList.add('open');
 
-        const marginMm = 8;
-        const printableWidthMm = 210 - marginMm * 2; // 194mm
-        const printableHeightMm = 297 - marginMm * 2; // 281mm
-
-        // 1페이지 맞춤 모드일 경우 A4 세로 한 장 안에 비율 유지하며 정확히 축소 배치
-        if (fitToSinglePage) {
-          const imgData = canvas.toDataURL('image/jpeg', 0.94);
-          const ratio = canvas.height / canvas.width;
-          let renderW = printableWidthMm;
-          let renderH = renderW * ratio;
-
-          if (renderH > printableHeightMm) {
-            renderH = printableHeightMm;
-            renderW = renderH / ratio;
-          }
-
-          const offsetX = (210 - renderW) / 2;
-          if (!isFirstDocumentPage) {
-            jsPdfDoc.addPage();
-          }
-          jsPdfDoc.addImage(imgData, 'JPEG', offsetX, marginMm, renderW, renderH);
-          return;
+      } catch (err) {
+        console.error('미리보기 생성 오류:', err);
+        showNoticeDialog('오류 안내', '미리보기 생성 중 오류가 발생했습니다. 페이지를 새로고침 후 다시 시도해 주세요.');
+      } finally {
+        if (wrapper && wrapper.parentNode) {
+          wrapper.parentNode.removeChild(wrapper);
         }
-
-        const pageHeightPx = Math.floor(canvas.width * (printableHeightMm / printableWidthMm));
-
-        let offsetY = 0;
-        let pageIdx = 0;
-        while (offsetY < canvas.height) {
-          const sliceHeightPx = Math.min(pageHeightPx, canvas.height - offsetY);
-          const pageCanvas = document.createElement('canvas');
-          pageCanvas.width = canvas.width;
-          pageCanvas.height = sliceHeightPx;
-
-          const ctx = pageCanvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-          ctx.drawImage(
-            canvas,
-            0, offsetY, canvas.width, sliceHeightPx,
-            0, 0, canvas.width, sliceHeightPx
-          );
-
-          const imgData = pageCanvas.toDataURL('image/jpeg', 0.94);
-          const sliceHeightMm = (sliceHeightPx * printableWidthMm) / canvas.width;
-
-          if (!isFirstDocumentPage || pageIdx > 0) {
-            jsPdfDoc.addPage();
-          }
-          jsPdfDoc.addImage(imgData, 'JPEG', marginMm, marginMm, printableWidthMm, sliceHeightMm);
-
-          offsetY += sliceHeightPx;
-          pageIdx++;
-        }
+        btn.textContent = originalBtnText;
+        btn.disabled = false;
       }
+    }
+
+    function closePdfPreview() {
+      document.getElementById('pdfPreviewModal').classList.remove('open');
+    }
+
+    async function downloadCurrentPdf() {
+      if (!generatedPageImages || generatedPageImages.length === 0) return;
+
+      const dlBtn = document.getElementById('downloadPdfBtn');
+      const origText = dlBtn.textContent;
+      dlBtn.textContent = 'PDF 저장 중...';
+      dlBtn.disabled = true;
 
       try {
-        if (typeof html2pdf !== 'undefined' && typeof html2canvas !== 'undefined') {
-          // html2pdf 번들에 내장된 jsPDF 생성자 확보
-          const tempWorker = html2pdf();
-          await tempWorker.set({ jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).toPdf();
-          const jsPdfDoc = tempWorker.prop.pdf;
-
-          // 전체 내용을 비율 유지하여 A4 용지 1장에 모두 맞춤 출력
-          await captureSectionToPages(jsPdfDoc, () => {}, true, true);
-
-          const pdfBlob = jsPdfDoc.output('blob');
-          currentPdfBlob = pdfBlob;
-          if (currentPdfBlobUrl) {
-            URL.revokeObjectURL(currentPdfBlobUrl);
-          }
-          currentPdfBlobUrl = URL.createObjectURL(pdfBlob);
-
-          document.getElementById('pdfPreviewFileName').textContent = `미리보기: [${currentSafeTeamFolder}] / ${currentPdfFileName}`;
-          await renderPdfBlobToCanvas(pdfBlob);
-          document.getElementById('pdfPreviewModal').classList.add('active');
-        } else {
-          window.print();
-        }
-      } catch (err) {
-        console.error('PDF 미리보기 생성 오류:', err);
-        showModal({
-          title: 'PDF 생성 오류',
-          message: 'PDF 미리보기 생성 중 오류가 발생했습니다.\n브라우저 기본 인쇄 기능을 시도합니다.',
-          onConfirm: () => window.print()
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
         });
+
+        const pageWidth = 210;
+        const pageHeight = 297;
+        const marginX = 8;
+        const marginY = 8;
+        const usableW = pageWidth - marginX * 2;
+        const usableH = pageHeight - marginY * 2;
+
+        const imgObj = generatedPageImages[0];
+        const ratio = imgObj.height / imgObj.width;
+        let renderW = usableW;
+        let renderH = renderW * ratio;
+
+        if (renderH > usableH) {
+          renderH = usableH;
+          renderW = renderH / ratio;
+        }
+
+        const offsetX = (pageWidth - renderW) / 2;
+        pdf.addImage(imgObj.dataUrl, 'JPEG', offsetX, marginY, renderW, renderH);
+
+        pdf.save(currentPdfFileName);
+      } catch (err) {
+        console.error('PDF 저장 오류:', err);
+        showNoticeDialog('저장 오류', 'PDF 파일 저장 중 오류가 발생했습니다.');
       } finally {
-        document.querySelectorAll('.pdf-capture-wrapper').forEach(el => el.remove());
-        window.scrollTo(prevScrollX, prevScrollY);
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = originalBtnText;
+        dlBtn.textContent = origText;
+        dlBtn.disabled = false;
       }
     }
 
-    // 생성된 PDF Blob을 pdf.js로 캔버스에 선명하게 렌더링
-    async function renderPdfBlobToCanvas(pdfBlob) {
-      const container = document.getElementById('pdfPreviewContainer');
-      container.innerHTML = '';
-
-      if (typeof pdfjsLib !== 'undefined') {
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
-        const arrayBuffer = await pdfBlob.arrayBuffer();
-        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-
-        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
-          const page = await pdfDoc.getPage(pageNum);
-          const viewport = page.getViewport({ scale: 1.5 });
-
-          const canvas = document.createElement('canvas');
-          canvas.className = 'pdf-preview-canvas';
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-
-          const ctx = canvas.getContext('2d');
-          await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-          container.appendChild(canvas);
-        }
-      } else {
-        const iframe = document.createElement('iframe');
-        iframe.src = currentPdfBlobUrl;
-        iframe.style.width = '100%';
-        iframe.style.height = '100%';
-        iframe.style.border = 'none';
-        container.appendChild(iframe);
-      }
-    }
-
-    // 미리보기 중인 PDF 파일을 팀별 폴더 생성 후 저장 (미지원/차단 시 일반 다운로드 폴백)
-    async function downloadGeneratedPdf() {
-      if (!currentPdfBlob && !currentPdfBlobUrl) return;
-
-      // File System Access API 지원 여부 확인 (팀별 하위 폴더 자동 생성 및 저장)
-      if (typeof window.showDirectoryPicker === 'function' && currentPdfBlob) {
-        try {
-          const rootDirHandle = await window.showDirectoryPicker({
-            mode: 'readwrite',
-            startIn: 'documents'
-          });
-
-          // 선택한 최상위 폴더 내부에 팀명 폴더 자동 생성 (이미 있으면 기존 폴더 사용)
-          const teamDirHandle = await rootDirHandle.getDirectoryHandle(currentSafeTeamFolder, { create: true });
-          const fileHandle = await teamDirHandle.getFileHandle(currentPdfFileName, { create: true });
-
-          const writable = await fileHandle.createWritable();
-          await writable.write(currentPdfBlob);
-          await writable.close();
-
-          showModal({
-            title: '팀별 폴더 저장 완료',
-            message: `선택하신 폴더 내 [${currentSafeTeamFolder}] 폴더가 생성(확인)되었으며,\n아래 파일이 PDF로 안전하게 저장되었습니다.\n\n• 경로: ${rootDirHandle.name} / ${currentSafeTeamFolder} / ${currentPdfFileName}`
-          });
-          return;
-        } catch (err) {
-          // 사용자가 폴더 선택 창에서 '취소'를 누른 경우 저장 중단
-          if (err.name === 'AbortError') {
-            return;
-          }
-          // iframe 샌드박스 보안 제한 등으로 DirectoryPicker가 차단된 경우 아래 일반 다운로드로 자동 전환
-          console.warn('폴더 생성 API 제한으로 일반 PDF 다운로드를 실행합니다:', err);
-        }
-      }
-
-      // 폴백: 일반 브라우저 다운로드 실행
-      const link = document.createElement('a');
-      link.href = currentPdfBlobUrl;
-      link.download = currentPdfFileName || '작업일지.pdf';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-
-    // PDF 미리보기 모달 닫기
-    function closePdfPreview() {
-      document.getElementById('pdfPreviewModal').classList.remove('active');
-      document.getElementById('pdfPreviewContainer').innerHTML = '';
-    }
-
-    // 전체 초기화 확인
     function confirmResetForm() {
-      showModal({
-        title: '내용 전체 초기화',
-        message: '작성된 모든 텍스트와 첨부된 사진이 삭제됩니다.\n정말 초기화하시겠습니까?',
-        isConfirm: true,
-        isDanger: true,
-        onConfirm: executeResetForm
-      });
+      showConfirmDialog(
+        '내용 전체 초기화',
+        '작성된 모든 내용과 첨부된 사진이 삭제됩니다. 초기화하시겠습니까?',
+        () => executeResetForm()
+      );
     }
 
-    function executeResetForm() {
+    function executeResetForm(keepDate = null, keepDay = null) {
       localStorage.removeItem(STORAGE_KEY);
       textFields.forEach(id => {
         const el = document.getElementById(id);
@@ -1659,8 +1429,12 @@
           }
         }
       });
-      document.getElementById('daySelect').value = '1일차';
-      document.getElementById('workDate').value = getTodayString();
+      const targetDay = keepDay || '1일차';
+      document.getElementById('daySelect').value = targetDay;
+      lastConfirmedDay = targetDay;
+      const targetDate = keepDate || getTodayString();
+      document.getElementById('workDate').value = targetDate;
+      lastConfirmedWorkDate = targetDate;
       photoLists = {
         am: [{ src: '', caption: '' }, { src: '', caption: '' }],
         pm: [{ src: '', caption: '' }, { src: '', caption: '' }]
